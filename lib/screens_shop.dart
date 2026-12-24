@@ -15,6 +15,34 @@ void openProduct(BuildContext context, AppState state, Product product) {
   );
 }
 
+void openCategory(BuildContext context, AppState state, Category category) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => CategoryDetailScreen(state: state, category: category),
+    ),
+  );
+}
+
+void openCart(BuildContext context, AppState state) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => CartScreen(
+        state: state,
+        onContinueShopping: () => Navigator.of(context).pop(),
+      ),
+    ),
+  );
+}
+
+/// Cart mein item ho to har shopping screen ke neeche floating bar.
+Widget floatingCart(BuildContext context, AppState state) {
+  return FloatingCartBar(
+    itemCount: state.cartCount,
+    total: state.cartSubtotal,
+    onTap: () => openCart(context, state),
+  );
+}
+
 void openSupplier(BuildContext context, AppState state, Supplier supplier) {
   Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -40,6 +68,7 @@ class HomeScreen extends StatelessWidget {
       animation: state,
       builder: (BuildContext context, Widget? _) {
         return Scaffold(
+          bottomNavigationBar: floatingCart(context, state),
           appBar: AppBar(
             title: Row(
               children: <Widget>[
@@ -335,7 +364,7 @@ class HomeScreen extends StatelessWidget {
                         ? 5
                         : c.maxWidth >= 600
                             ? 4
-                            : 3;
+                            : 2;
                     final List<Product> deals = state.products
                         .where((Product p) => p.inStock)
                         .take(6)
@@ -347,7 +376,7 @@ class HomeScreen extends StatelessWidget {
                         crossAxisCount: cols,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        childAspectRatio: 0.52,
+                        childAspectRatio: 0.60,
                       ),
                       itemCount: deals.length,
                       itemBuilder: (BuildContext context, int i) {
@@ -355,10 +384,8 @@ class HomeScreen extends StatelessWidget {
                         return ProductCard(
                           product: p,
                           onTap: () => openProduct(context, state, p),
-                          onAdd: () {
-                            state.addToCart(p);
-                            showAddedSnackBar(context, p);
-                          },
+                          quantity: state.quantityOf(p.id),
+                          onQuantityChanged: (int q) => state.setQuantity(p, q),
                         );
                       },
                     );
@@ -451,7 +478,7 @@ class HomeScreen extends StatelessWidget {
             ? 5
             : c.maxWidth >= 600
                 ? 4
-                : 3;
+                : 2;
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -459,17 +486,15 @@ class HomeScreen extends StatelessWidget {
               crossAxisCount: cols,
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
-              childAspectRatio: 0.52),
+              childAspectRatio: 0.60),
           itemCount: items.length,
           itemBuilder: (BuildContext context, int i) {
             final Product p = items[i];
             return ProductCard(
               product: p,
               onTap: () => openProduct(context, state, p),
-              onAdd: () {
-                state.addToCart(p);
-                showAddedSnackBar(context, p);
-              },
+              quantity: state.quantityOf(p.id),
+              onQuantityChanged: (int q) => state.setQuantity(p, q),
             );
           },
         );
@@ -478,15 +503,7 @@ class HomeScreen extends StatelessWidget {
   }
 
   void _openCategory(BuildContext context, Category cat) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ProductListScreen(
-          state: state,
-          title: cat.name,
-          products: state.productsOfCategory(cat.id),
-        ),
-      ),
-    );
+    openCategory(context, state, cat);
   }
 
   Future<void> _editSite(BuildContext context) async {
@@ -525,89 +542,102 @@ class HomeScreen extends StatelessWidget {
 
 // ---------------- Categories ----------------
 
-class CategoriesScreen extends StatelessWidget {
+class CategoriesScreen extends StatefulWidget {
   final AppState state;
   const CategoriesScreen({super.key, required this.state});
 
   @override
+  State<CategoriesScreen> createState() => _CategoriesScreenState();
+}
+
+class _CategoriesScreenState extends State<CategoriesScreen> {
+  String _query = '';
+  bool _sortByName = false;
+
+  @override
   Widget build(BuildContext context) {
+    final AppState state = widget.state;
     return AnimatedBuilder(
       animation: state,
       builder: (BuildContext context, Widget? _) {
+        List<Category> cats = state.categories
+            .where((Category c) =>
+                c.name.toLowerCase().contains(_query.toLowerCase()))
+            .toList();
+        if (_sortByName) {
+          cats.sort((Category a, Category b) => a.name.compareTo(b.name));
+        }
         return Scaffold(
+          bottomNavigationBar: floatingCart(context, state),
           appBar: AppBar(title: const Text('Shop by Category')),
           body: ResponsiveBody(
             child: ListView(
               padding: const EdgeInsets.only(bottom: 32),
               children: <Widget>[
                 const SizedBox(height: 12),
-                InkWell(
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => SearchScreen(state: state),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: TextField(
+                        onChanged: (String v) => setState(() => _query = v),
+                        decoration: const InputDecoration(
+                          hintText: 'Building materials search karo...',
+                          prefixIcon: Icon(Icons.search),
+                        ),
                       ),
-                    );
-                  },
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 15),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.border),
                     ),
-                    child: const Row(
-                      children: <Widget>[
-                        Icon(Icons.search, color: AppColors.textGrey),
-                        SizedBox(width: 10),
-                        Text('Search categories or materials',
-                            style: TextStyle(color: AppColors.textGrey)),
-                      ],
+                    const SizedBox(width: 10),
+                    IconButton.filled(
+                      onPressed: () =>
+                          setState(() => _sortByName = !_sortByName),
+                      style: IconButton.styleFrom(
+                        backgroundColor:
+                            _sortByName ? AppColors.orange : AppColors.navy,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      icon: const Icon(Icons.tune),
+                      tooltip: 'Filter / sort',
                     ),
-                  ),
+                  ],
                 ),
                 SectionTitle(
                   title: 'All building materials',
-                  actionLabel: '${state.categories.length} categories',
+                  actionLabel: '${cats.length} categories',
                   onAction: null,
                 ),
-                LayoutBuilder(
-                  builder: (BuildContext context, BoxConstraints c) {
-                    return GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount:
-                            gridColumns(c.maxWidth, phone: 3, tablet: 5),
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 0.88,
-                      ),
-                      itemCount: state.categories.length > 8
-                          ? 8
-                          : state.categories.length,
-                      itemBuilder: (BuildContext context, int i) {
-                        final Category cat = state.categories[i];
-                        return CategoryTile(
-                          category: cat,
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => ProductListScreen(
-                                  state: state,
-                                  title: cat.name,
-                                  products: state.productsOfCategory(cat.id),
-                                ),
-                              ),
-                            );
-                          },
-                        );
-                      },
-                    );
-                  },
-                ),
+                if (cats.isEmpty)
+                  const EmptyState(
+                    icon: Icons.search_off,
+                    title: 'Koi category nahi mili',
+                    subtitle: 'Dusra naam try karo, jaise cement ya paint.',
+                  )
+                else
+                  LayoutBuilder(
+                    builder: (BuildContext context, BoxConstraints c) {
+                      return GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount:
+                              gridColumns(c.maxWidth, phone: 3, tablet: 5),
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          childAspectRatio: 0.82,
+                        ),
+                        itemCount: cats.length,
+                        itemBuilder: (BuildContext context, int i) {
+                          final Category cat = cats[i];
+                          return CategoryTile(
+                            category: cat,
+                            onTap: () => openCategory(context, state, cat),
+                          );
+                        },
+                      );
+                    },
+                  ),
                 const SizedBox(height: 24),
                 Container(
                   padding: const EdgeInsets.all(20),
@@ -631,7 +661,7 @@ class CategoriesScreen extends StatelessWidget {
                               ),
                             ),
                             SizedBox(height: 6),
-                            Text('Explore verified local sellers',
+                            Text('30 minute delivery • No minimum quantity',
                                 style: TextStyle(color: Colors.white70)),
                           ],
                         ),
@@ -650,7 +680,291 @@ class CategoriesScreen extends StatelessWidget {
   }
 }
 
-// ---------------- Product list (category) ----------------
+// ---------------- Category Detail (rail + grid) ----------------
+
+/// Quick-commerce style category screen:
+/// upar search + filter, left mein subcategory rail (real image + naam),
+/// right mein 2-column product grid, har card par ADD TO CART stepper.
+class CategoryDetailScreen extends StatefulWidget {
+  final AppState state;
+  final Category category;
+  const CategoryDetailScreen({
+    super.key,
+    required this.state,
+    required this.category,
+  });
+
+  @override
+  State<CategoryDetailScreen> createState() => _CategoryDetailScreenState();
+}
+
+class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
+  String _selectedSubId = ''; // '' = All
+  String _query = '';
+  String _filter = 'All';
+
+  List<Product> get _products {
+    final AppState state = widget.state;
+    List<Product> list = _selectedSubId.isEmpty
+        ? state.productsOfCategory(widget.category.id)
+        : state.productsOfSubCategory(_selectedSubId);
+    final String q = _query.toLowerCase();
+    list = list.where((Product p) {
+      final bool matches = q.isEmpty ||
+          p.name.toLowerCase().contains(q) ||
+          p.subcategoryName.toLowerCase().contains(q) ||
+          p.supplierName.toLowerCase().contains(q);
+      if (!matches) return false;
+      if (_filter == 'In stock') return p.inStock;
+      if (_filter == 'Discount') return p.discountPercent > 0;
+      return true;
+    }).toList();
+    if (_filter == 'Price: low to high') {
+      list.sort((Product a, Product b) => a.price.compareTo(b.price));
+    } else if (_filter == 'Price: high to low') {
+      list.sort((Product a, Product b) => b.price.compareTo(a.price));
+    } else if (_filter == 'Discount') {
+      list.sort((Product a, Product b) =>
+          b.discountPercent.compareTo(a.discountPercent));
+    }
+    return list;
+  }
+
+  Future<void> _openFilter() async {
+    final String? picked = await showModalBottomSheet<String>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (BuildContext sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Text('Filter / Sort',
+                    style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.navy)),
+                const SizedBox(height: 12),
+                ...<String>[
+                  'All',
+                  'In stock',
+                  'Discount',
+                  'Price: low to high',
+                  'Price: high to low',
+                ].map((String f) {
+                  return ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(f),
+                    trailing: _filter == f
+                        ? const Icon(Icons.check_circle,
+                            color: AppColors.orange)
+                        : null,
+                    onTap: () => Navigator.of(sheetContext).pop(f),
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (picked != null) setState(() => _filter = picked);
+  }
+
+  Widget _railItem({
+    required String id,
+    required String name,
+    required String imageUrl,
+  }) {
+    final bool selected = _selectedSubId == id;
+    return InkWell(
+      onTap: () => setState(() => _selectedSubId = id),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFFFEFE0) : Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: selected ? AppColors.orange : Colors.transparent,
+            width: 1.6,
+          ),
+        ),
+        child: Column(
+          children: <Widget>[
+            MaterialImage(
+              imageUrl: imageUrl,
+              fallbackName: name,
+              height: 52,
+              width: 52,
+              radius: 14,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              name,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.15,
+                fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                color: selected ? AppColors.orange : AppColors.textDark,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppState state = widget.state;
+    final Category category = widget.category;
+    return AnimatedBuilder(
+      animation: state,
+      builder: (BuildContext context, Widget? _) {
+        final List<SubCategory> subs =
+            state.subCategoriesOfCategory(category.id);
+        final List<Product> products = _products;
+        return Scaffold(
+          bottomNavigationBar: floatingCart(context, state),
+          appBar: AppBar(title: Text(category.name)),
+          body: Column(
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: TextField(
+                        onChanged: (String v) => setState(() => _query = v),
+                        decoration: InputDecoration(
+                          hintText: '${category.name} search karo...',
+                          prefixIcon: const Icon(Icons.search),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    IconButton.filled(
+                      onPressed: _openFilter,
+                      style: IconButton.styleFrom(
+                        backgroundColor: _filter == 'All'
+                            ? AppColors.navy
+                            : AppColors.orange,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      icon: const Icon(Icons.tune),
+                      tooltip: 'Filter',
+                    ),
+                  ],
+                ),
+              ),
+              if (_filter != 'All')
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Row(
+                    children: <Widget>[
+                      Chip(
+                        label: Text(_filter),
+                        deleteIcon: const Icon(Icons.close, size: 16),
+                        onDeleted: () => setState(() => _filter = 'All'),
+                      ),
+                      const SizedBox(width: 8),
+                      Text('${products.length} products',
+                          style: const TextStyle(
+                              color: AppColors.textGrey, fontSize: 12.5)),
+                    ],
+                  ),
+                ),
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    // Left subcategory rail
+                    Container(
+                      width: 92,
+                      color: Colors.white,
+                      child: ListView(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        children: <Widget>[
+                          _railItem(
+                            id: '',
+                            name: 'All',
+                            imageUrl: category.imageUrl,
+                          ),
+                          ...subs.map((SubCategory sub) => _railItem(
+                                id: sub.id,
+                                name: sub.name,
+                                imageUrl: sub.imageUrl,
+                              )),
+                        ],
+                      ),
+                    ),
+                    const VerticalDivider(width: 1, color: AppColors.border),
+                    // Right product grid
+                    Expanded(
+                      child: products.isEmpty
+                          ? const EmptyState(
+                              icon: Icons.inventory_2_outlined,
+                              title: 'Yahan abhi product nahi hai',
+                              subtitle: 'Dusri subcategory ya search try karo.',
+                            )
+                          : LayoutBuilder(
+                              builder:
+                                  (BuildContext context, BoxConstraints c) {
+                                final int cols = c.maxWidth >= 800
+                                    ? 4
+                                    : c.maxWidth >= 520
+                                        ? 3
+                                        : 2;
+                                return GridView.builder(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(12, 12, 12, 28),
+                                  gridDelegate:
+                                      SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: cols,
+                                    crossAxisSpacing: 12,
+                                    mainAxisSpacing: 12,
+                                    childAspectRatio: 0.58,
+                                  ),
+                                  itemCount: products.length,
+                                  itemBuilder: (BuildContext context, int i) {
+                                    final Product p = products[i];
+                                    return ProductCard(
+                                      product: p,
+                                      quantity: state.quantityOf(p.id),
+                                      onTap: () =>
+                                          openProduct(context, state, p),
+                                      onQuantityChanged: (int q) =>
+                                          state.setQuantity(p, q),
+                                    );
+                                  },
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+// ---------------- Product list (generic) ----------------
 
 class ProductListScreen extends StatelessWidget {
   final AppState state;
@@ -665,31 +979,51 @@ class ProductListScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: ResponsiveBody(
-        child: products.isEmpty
-            ? const EmptyState(
-                icon: Icons.inventory_2_outlined,
-                title: 'Is category mein abhi product nahi hai',
-                subtitle: 'Dusri category try karo ya bulk quote bhejo.',
-              )
-            : ListView.builder(
-                padding: const EdgeInsets.only(top: 16, bottom: 32),
-                itemCount: products.length,
-                itemBuilder: (BuildContext context, int i) {
-                  final Product p = products[i];
-                  return ProductRow(
-                    product: p,
-                    onTap: () => openProduct(context, state, p),
-                    onAdd: () {
-                      state.addToCart(p);
-                      showAddedSnackBar(context, p);
+    return AnimatedBuilder(
+      animation: state,
+      builder: (BuildContext context, Widget? _) {
+        return Scaffold(
+          bottomNavigationBar: floatingCart(context, state),
+          appBar: AppBar(title: Text(title)),
+          body: ResponsiveBody(
+            child: products.isEmpty
+                ? const EmptyState(
+                    icon: Icons.inventory_2_outlined,
+                    title: 'Is category mein abhi product nahi hai',
+                    subtitle: 'Dusri category try karo ya bulk quote bhejo.',
+                  )
+                : LayoutBuilder(
+                    builder: (BuildContext context, BoxConstraints c) {
+                      final int cols = c.maxWidth >= 900
+                          ? 5
+                          : c.maxWidth >= 600
+                              ? 4
+                              : 2;
+                      return GridView.builder(
+                        padding: const EdgeInsets.only(top: 16, bottom: 32),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: cols,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          childAspectRatio: 0.58,
+                        ),
+                        itemCount: products.length,
+                        itemBuilder: (BuildContext context, int i) {
+                          final Product p = products[i];
+                          return ProductCard(
+                            product: p,
+                            quantity: state.quantityOf(p.id),
+                            onTap: () => openProduct(context, state, p),
+                            onQuantityChanged: (int q) =>
+                                state.setQuantity(p, q),
+                          );
+                        },
+                      );
                     },
-                  );
-                },
-              ),
-      ),
+                  ),
+          ),
+        );
+      },
     );
   }
 }
@@ -899,195 +1233,200 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
     final AppState state = widget.state;
     final Supplier s = widget.supplier;
     final List<Product> products = state.productsOfSupplier(s.id);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(s.name),
-        actions: <Widget>[
-          IconButton(
-            onPressed: () => setState(() => _saved = !_saved),
-            icon: Icon(
-              _saved ? Icons.favorite : Icons.favorite_border,
-              color: _saved ? Colors.red : AppColors.navy,
-            ),
+    return AnimatedBuilder(
+      animation: state,
+      builder: (BuildContext context, Widget? _) {
+        return Scaffold(
+          bottomNavigationBar: floatingCart(context, state),
+          appBar: AppBar(
+            title: Text(s.name),
+            actions: <Widget>[
+              IconButton(
+                onPressed: () => setState(() => _saved = !_saved),
+                icon: Icon(
+                  _saved ? Icons.favorite : Icons.favorite_border,
+                  color: _saved ? Colors.red : AppColors.navy,
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-      body: ResponsiveBody(
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: 32),
-          children: <Widget>[
-            const SizedBox(height: 12),
-            Container(
-              height: 170,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: <Color>[AppColors.navy, Color(0xFF14509E)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: <Widget>[
-                  const Icon(Icons.storefront, color: Colors.white, size: 40),
-                  const SizedBox(height: 8),
-                  Text(
-                    s.name,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w900,
+          body: ResponsiveBody(
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 32),
+              children: <Widget>[
+                const SizedBox(height: 12),
+                Container(
+                  height: 170,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: <Color>[AppColors.navy, Color(0xFF14509E)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
+                    borderRadius: BorderRadius.circular(20),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: <Widget>[
-                Text(
-                  s.name,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.textDark,
-                  ),
-                ),
-                if (s.verified) ...<Widget>[
-                  const SizedBox(width: 8),
-                  const StatusChip(label: 'Verified', positive: false),
-                ],
-              ],
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: <Widget>[
-                const Icon(Icons.star, size: 16, color: AppColors.orange),
-                const SizedBox(width: 4),
-                Text('${s.rating} (${s.reviews} reviews)',
-                    style: const TextStyle(color: AppColors.textGrey)),
-                const SizedBox(width: 12),
-                Text('${s.distanceKm} km away',
-                    style: const TextStyle(color: AppColors.textGrey)),
-                const SizedBox(width: 12),
-                Text(
-                  s.openNow ? 'Open now' : 'Closed',
-                  style: TextStyle(
-                    color: s.openNow ? AppColors.green : Colors.red,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              children: <String>['Products', 'About store', 'Reviews']
-                  .map((String t) {
-                return ChoiceChip(
-                  label: Text(t),
-                  selected: _tab == t,
-                  onSelected: (_) => setState(() => _tab = t),
-                  labelStyle: TextStyle(
-                    color: _tab == t ? Colors.white : AppColors.navy,
-                    fontWeight: FontWeight.w700,
-                  ),
-                );
-              }).toList(),
-            ),
-            if (_tab == 'Products') ...<Widget>[
-              const SectionTitle(title: 'Available materials'),
-              if (products.isEmpty)
-                const EmptyState(
-                  icon: Icons.inventory_2_outlined,
-                  title: 'Abhi koi product list nahi hai',
-                  subtitle: 'Bulk quote bhej kar price pooch sakte ho.',
-                )
-              else
-                ...products.map((Product p) {
-                  return ProductRow(
-                    product: p,
-                    onTap: () => openProduct(context, state, p),
-                    onAdd: () {
-                      state.addToCart(p);
-                      showAddedSnackBar(context, p);
-                    },
-                  );
-                }),
-            ] else if (_tab == 'About store') ...<Widget>[
-              const SectionTitle(title: 'About store'),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(s.about,
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: <Widget>[
+                      const Icon(Icons.storefront,
+                          color: Colors.white, size: 40),
+                      const SizedBox(height: 8),
+                      Text(
+                        s.name,
                         style: const TextStyle(
-                            color: AppColors.textDark, height: 1.5)),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: <Widget>[
-                        const Icon(Icons.location_on_outlined,
-                            size: 18, color: AppColors.orange),
-                        const SizedBox(width: 6),
-                        Text(s.area),
-                      ],
+                          color: Colors.white,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: <Widget>[
+                    Text(
+                      s.name,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.textDark,
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    const Row(
-                      children: <Widget>[
-                        Icon(Icons.schedule_outlined,
-                            size: 18, color: AppColors.orange),
-                        SizedBox(width: 6),
-                        Text('Subah 8 baje - Raat 9 baje'),
-                      ],
+                    if (s.verified) ...<Widget>[
+                      const SizedBox(width: 8),
+                      const StatusChip(label: 'Verified', positive: false),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: <Widget>[
+                    const Icon(Icons.star, size: 16, color: AppColors.orange),
+                    const SizedBox(width: 4),
+                    Text('${s.rating} (${s.reviews} reviews)',
+                        style: const TextStyle(color: AppColors.textGrey)),
+                    const SizedBox(width: 12),
+                    Text('${s.distanceKm} km away',
+                        style: const TextStyle(color: AppColors.textGrey)),
+                    const SizedBox(width: 12),
+                    Text(
+                      s.openNow ? 'Open now' : 'Closed',
+                      style: TextStyle(
+                        color: s.openNow ? AppColors.green : Colors.red,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ],
                 ),
-              ),
-            ] else ...<Widget>[
-              const SectionTitle(title: 'Reviews'),
-              ...<String>[
-                'Delivery time par ho gayi, cement quality achhi hai.',
-                'Price market se kam mila, staff helpful hai.',
-                'Bulk order par achha discount diya.',
-              ].map((String review) {
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Row(
-                        children: List<Widget>.generate(
-                          5,
-                          (int i) => const Icon(Icons.star,
-                              size: 16, color: AppColors.orange),
-                        ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 8,
+                  children: <String>['Products', 'About store', 'Reviews']
+                      .map((String t) {
+                    return ChoiceChip(
+                      label: Text(t),
+                      selected: _tab == t,
+                      onSelected: (_) => setState(() => _tab = t),
+                      labelStyle: TextStyle(
+                        color: _tab == t ? Colors.white : AppColors.navy,
+                        fontWeight: FontWeight.w700,
                       ),
-                      const SizedBox(height: 8),
-                      Text(review),
-                    ],
+                    );
+                  }).toList(),
+                ),
+                if (_tab == 'Products') ...<Widget>[
+                  const SectionTitle(title: 'Available materials'),
+                  if (products.isEmpty)
+                    const EmptyState(
+                      icon: Icons.inventory_2_outlined,
+                      title: 'Abhi koi product list nahi hai',
+                      subtitle: 'Bulk quote bhej kar price pooch sakte ho.',
+                    )
+                  else
+                    ...products.map((Product p) {
+                      return ProductRow(
+                        product: p,
+                        onTap: () => openProduct(context, state, p),
+                        quantity: state.quantityOf(p.id),
+                        onQuantityChanged: (int q) => state.setQuantity(p, q),
+                      );
+                    }),
+                ] else if (_tab == 'About store') ...<Widget>[
+                  const SectionTitle(title: 'About store'),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(s.about,
+                            style: const TextStyle(
+                                color: AppColors.textDark, height: 1.5)),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: <Widget>[
+                            const Icon(Icons.location_on_outlined,
+                                size: 18, color: AppColors.orange),
+                            const SizedBox(width: 6),
+                            Text(s.area),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        const Row(
+                          children: <Widget>[
+                            Icon(Icons.schedule_outlined,
+                                size: 18, color: AppColors.orange),
+                            SizedBox(width: 6),
+                            Text('Subah 8 baje - Raat 9 baje'),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                );
-              }),
-            ],
-          ],
-        ),
-      ),
+                ] else ...<Widget>[
+                  const SectionTitle(title: 'Reviews'),
+                  ...<String>[
+                    'Delivery time par ho gayi, cement quality achhi hai.',
+                    'Price market se kam mila, staff helpful hai.',
+                    'Bulk order par achha discount diya.',
+                  ].map((String review) {
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Row(
+                            children: List<Widget>.generate(
+                              5,
+                              (int i) => const Icon(Icons.star,
+                                  size: 16, color: AppColors.orange),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(review),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -1128,104 +1467,100 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final AppState state = widget.state;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Search materials')),
-      body: ResponsiveBody(
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: 32),
-          children: <Widget>[
-            const SizedBox(height: 12),
-            TextField(
-              autofocus: true,
-              onChanged: (String v) => setState(() => _query = v),
-              decoration: const InputDecoration(
-                hintText: 'cement, steel, paint...',
-                prefixIcon: Icon(Icons.search),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <String>[
-                'All',
-                'In stock',
-                'Price: low to high',
-                'Price: high to low',
-              ].map((String f) {
-                return ChoiceChip(
-                  label: Text(f),
-                  selected: _filter == f,
-                  onSelected: (_) => setState(() => _filter = f),
-                  labelStyle: TextStyle(
-                    color: _filter == f ? Colors.white : AppColors.navy,
-                    fontWeight: FontWeight.w700,
+    return AnimatedBuilder(
+      animation: state,
+      builder: (BuildContext context, Widget? _) {
+        return Scaffold(
+          bottomNavigationBar: floatingCart(context, state),
+          appBar: AppBar(title: const Text('Search materials')),
+          body: ResponsiveBody(
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 32),
+              children: <Widget>[
+                const SizedBox(height: 12),
+                TextField(
+                  autofocus: true,
+                  onChanged: (String v) => setState(() => _query = v),
+                  decoration: const InputDecoration(
+                    hintText: 'cement, steel, paint...',
+                    prefixIcon: Icon(Icons.search),
                   ),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              _query.isEmpty
-                  ? 'Sab materials near ${state.site}'
-                  : 'Results for "$_query" near ${state.site}',
-              style: const TextStyle(color: AppColors.textGrey, fontSize: 13),
-            ),
-            const SizedBox(height: 14),
-            if (_results.isEmpty)
-              const EmptyState(
-                icon: Icons.search_off,
-                title: 'Kuch nahi mila',
-                subtitle: 'Dusra naam try karo, jaise cement ya steel.',
-              )
-            else
-              ..._results.map((Product p) {
-                return ProductRow(
-                  product: p,
-                  onTap: () => openProduct(context, state, p),
-                  onAdd: () {
-                    state.addToCart(p);
-                    showAddedSnackBar(context, p);
-                  },
-                );
-              }),
-            const SectionTitle(title: 'Browse more categories'),
-            LayoutBuilder(
-              builder: (BuildContext context, BoxConstraints c) {
-                return GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: gridColumns(c.maxWidth, phone: 3),
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                    childAspectRatio: 0.88,
-                  ),
-                  itemCount:
-                      state.categories.length > 8 ? 8 : state.categories.length,
-                  itemBuilder: (BuildContext context, int i) {
-                    final Category cat = state.categories[i];
-                    return CategoryTile(
-                      category: cat,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => ProductListScreen(
-                              state: state,
-                              title: cat.name,
-                              products: state.productsOfCategory(cat.id),
-                            ),
-                          ),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <String>[
+                    'All',
+                    'In stock',
+                    'Price: low to high',
+                    'Price: high to low',
+                  ].map((String f) {
+                    return ChoiceChip(
+                      label: Text(f),
+                      selected: _filter == f,
+                      onSelected: (_) => setState(() => _filter = f),
+                      labelStyle: TextStyle(
+                        color: _filter == f ? Colors.white : AppColors.navy,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  _query.isEmpty
+                      ? 'Sab materials near ${state.site}'
+                      : 'Results for "$_query" near ${state.site}',
+                  style:
+                      const TextStyle(color: AppColors.textGrey, fontSize: 13),
+                ),
+                const SizedBox(height: 14),
+                if (_results.isEmpty)
+                  const EmptyState(
+                    icon: Icons.search_off,
+                    title: 'Kuch nahi mila',
+                    subtitle: 'Dusra naam try karo, jaise cement ya steel.',
+                  )
+                else
+                  ..._results.map((Product p) {
+                    return ProductRow(
+                      product: p,
+                      onTap: () => openProduct(context, state, p),
+                      quantity: state.quantityOf(p.id),
+                      onQuantityChanged: (int q) => state.setQuantity(p, q),
+                    );
+                  }),
+                const SectionTitle(title: 'Browse more categories'),
+                LayoutBuilder(
+                  builder: (BuildContext context, BoxConstraints c) {
+                    return GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: gridColumns(c.maxWidth, phone: 3),
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: 0.88,
+                      ),
+                      itemCount: state.categories.length > 8
+                          ? 8
+                          : state.categories.length,
+                      itemBuilder: (BuildContext context, int i) {
+                        final Category cat = state.categories[i];
+                        return CategoryTile(
+                          category: cat,
+                          onTap: () => openCategory(context, state, cat),
                         );
                       },
                     );
                   },
-                );
-              },
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

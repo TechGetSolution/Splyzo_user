@@ -11,6 +11,7 @@ class AppState extends ChangeNotifier {
   final ApiService api = ApiService();
 
   List<Category> categories = List<Category>.from(demoCategories);
+  List<SubCategory> subCategories = List<SubCategory>.from(demoSubCategories);
   List<Supplier> suppliers = List<Supplier>.from(demoSuppliers);
   List<Product> products = List<Product>.from(demoProducts);
   List<OrderModel> orders = List<OrderModel>.from(demoOrders);
@@ -32,9 +33,46 @@ class AppState extends ChangeNotifier {
       final List<Category> cats = await api.fetchCategories();
       final List<Supplier> sups = await api.fetchSuppliers();
       final List<Product> prods = await api.fetchProducts();
-      if (cats.length >= demoCategories.length) categories = cats;
+      if (cats.length >= demoCategories.length) {
+        // Backend category par image na ho to demo real photo laga do.
+        categories = cats.map((Category c) {
+          if (c.imageUrl.isNotEmpty) return c;
+          for (final Category d in demoCategories) {
+            if (d.id == c.id || d.name.toLowerCase() == c.name.toLowerCase()) {
+              return Category(id: c.id, name: c.name, imageUrl: d.imageUrl);
+            }
+          }
+          return c;
+        }).toList();
+      }
       if (sups.isNotEmpty) suppliers = sups;
-      if (prods.length >= demoProducts.length) products = prods;
+      if (prods.length >= demoProducts.length) {
+        // Backend product par image/subcategory na ho to category ki
+        // real photo aur pehli subcategory jod do, taaki card khaali na dikhe.
+        products = prods.map((Product pr) {
+          String img = pr.imageUrl;
+          if (img.isEmpty) {
+            for (final Category d in demoCategories) {
+              if (d.id == pr.categoryId ||
+                  d.name.toLowerCase() == pr.categoryName.toLowerCase()) {
+                img = d.imageUrl;
+                break;
+              }
+            }
+          }
+          String subId = pr.subcategoryId;
+          String subName = pr.subcategoryName;
+          if (subId.isEmpty) {
+            final List<SubCategory> subs = subCategoriesOf(pr.categoryId);
+            if (subs.isNotEmpty) {
+              subId = subs.first.id;
+              subName = subs.first.name;
+            }
+          }
+          return pr.copyWith(
+              imageUrl: img, subcategoryId: subId, subcategoryName: subName);
+        }).toList();
+      }
       if (cats.isNotEmpty || sups.isNotEmpty || prods.isNotEmpty) {
         usingDemoData = false;
         notifyListeners();
@@ -63,6 +101,13 @@ class AppState extends ChangeNotifier {
 
   List<Product> productsOfCategory(String categoryId) =>
       products.where((Product p) => p.categoryId == categoryId).toList();
+
+  List<SubCategory> subCategoriesOfCategory(String categoryId) => subCategories
+      .where((SubCategory s) => s.categoryId == categoryId)
+      .toList();
+
+  List<Product> productsOfSubCategory(String subcategoryId) =>
+      products.where((Product p) => p.subcategoryId == subcategoryId).toList();
 
   // ---- Cart ----
   List<CartItem> get cartItems {

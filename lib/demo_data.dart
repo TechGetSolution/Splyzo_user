@@ -1,24 +1,61 @@
 import 'models.dart';
 
-const List<Category> demoCategories = <Category>[
-  Category(id: 'cement', name: 'Cement'),
-  Category(id: 'bricks', name: 'Bricks'),
-  Category(id: 'steel', name: 'Steel'),
-  Category(id: 'sand', name: 'Sand'),
-  Category(id: 'paint', name: 'Paint & Finishes'),
-  Category(id: 'electrical', name: 'Electricals & Wires'),
-  Category(id: 'plumbing', name: 'Plumbing'),
-  Category(id: 'tiles', name: 'Tiles'),
-  Category(id: 'plywood', name: 'Plywood & Laminates'),
-  Category(id: 'false-ceiling', name: 'False Ceiling & Drywall'),
-  Category(id: 'adhesive', name: 'Adhesive & Sealants'),
-  Category(id: 'lights', name: 'Lights'),
-  Category(id: 'hardware', name: 'Hardware & Fittings'),
-  Category(id: 'sanitary', name: 'Sanitary & Bath'),
-  Category(id: 'waterproofing', name: 'Water Proofing'),
-  Category(id: 'tools', name: 'Tools'),
-  Category(id: 'tile-chemical', name: 'Tile Chemical'),
-  Category(id: 'appliances', name: 'Home Appliances'),
+/// Real material photos (free stock: Pexels / Unsplash direct URLs).
+/// Har URL curl se check ki gayi hai: 200 + image/jpeg.
+String _px(int id) =>
+    'https://images.pexels.com/photos/$id/pexels-photo-$id.jpeg?auto=compress&cs=tinysrgb&w=800';
+
+final String imgCement = _px(6473974);
+final String imgCementBags = _px(29817952);
+final String imgBricks = _px(33973793);
+final String imgBricksWall = _px(15500197);
+final String imgSteel = _px(5623179);
+final String imgSand = _px(4888564);
+final String imgAggregate = _px(3979149);
+final String imgPaint = _px(7218683);
+final String imgPaintRoller = _px(7218011);
+final String imgPlaster = _px(12403990);
+final String imgSwitch = _px(3615711);
+final String imgElectrician =
+    'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=800&q=80';
+final String imgPipes = _px(2310904);
+final String imgPipesWall = _px(9658236);
+final String imgTiles = _px(6444240);
+final String imgBathroom = _px(6207818);
+final String imgPlywood = _px(7479035);
+final String imgLaminate = _px(6312078);
+final String imgDrill = _px(5974382);
+final String imgGrinder = _px(5272080);
+final String imgBulb = _px(7425363);
+final String imgBasin = _px(6781116);
+final String imgHandle = _px(965878);
+final String imgFan = _px(6926600);
+final String imgCeilingFan = _px(7601158);
+
+final List<Category> demoCategories = <Category>[
+  Category(id: 'cement', name: 'Cement', imageUrl: imgCementBags),
+  Category(id: 'bricks', name: 'Bricks', imageUrl: imgBricks),
+  Category(id: 'steel', name: 'Steel', imageUrl: imgSteel),
+  Category(id: 'sand', name: 'Sand', imageUrl: imgSand),
+  Category(id: 'paint', name: 'Paint & Finishes', imageUrl: imgPaint),
+  Category(
+      id: 'electrical', name: 'Electricals & Wires', imageUrl: imgElectrician),
+  Category(id: 'plumbing', name: 'Plumbing', imageUrl: imgPipesWall),
+  Category(id: 'tiles', name: 'Tiles', imageUrl: imgTiles),
+  Category(id: 'plywood', name: 'Plywood & Laminates', imageUrl: imgPlywood),
+  Category(
+      id: 'false-ceiling',
+      name: 'False Ceiling & Drywall',
+      imageUrl: imgPlaster),
+  Category(id: 'adhesive', name: 'Adhesive & Sealants', imageUrl: imgTiles),
+  Category(id: 'lights', name: 'Lights', imageUrl: imgBulb),
+  Category(id: 'hardware', name: 'Hardware & Fittings', imageUrl: imgHandle),
+  Category(id: 'sanitary', name: 'Sanitary & Bath', imageUrl: imgBasin),
+  Category(
+      id: 'waterproofing', name: 'Water Proofing', imageUrl: imgPaintRoller),
+  Category(id: 'tools', name: 'Tools', imageUrl: imgDrill),
+  Category(id: 'tile-chemical', name: 'Tile Chemical', imageUrl: imgBathroom),
+  Category(id: 'appliances', name: 'Home Appliances', imageUrl: imgCeilingFan),
 ];
 
 const List<Supplier> demoSuppliers = <Supplier>[
@@ -67,7 +104,7 @@ const List<Supplier> demoSuppliers = <Supplier>[
       about: 'Tiles, sanitary aur bathroom fittings ka bada showroom.'),
 ];
 
-const List<Product> demoProducts = <Product>[
+final List<Product> _baseProducts = <Product>[
   Product(
       id: 'p1',
       name: 'Premium Cement',
@@ -83,7 +120,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: true,
       trending: true,
-      description: '50 kg bag. High strength OPC cement.'),
+      description: '50 kg bag. High strength OPC cement.',
+      imageUrl: imgCementBags,
+      subcategoryId: 'cement-opc-cement',
+      subcategoryName: 'OPC Cement'),
   Product(
       id: 'p2',
       name: 'Red Clay Bricks',
@@ -99,7 +139,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: true,
       trending: false,
-      description: 'First class red clay bricks. Bulk quantity available.'),
+      description: 'First class red clay bricks. Bulk quantity available.',
+      imageUrl: imgBricks,
+      subcategoryId: 'bricks-red-clay-bricks',
+      subcategoryName: 'Red Clay Bricks'),
   Product(
       id: 'p3',
       name: 'TMT Steel Rebar',
@@ -115,7 +158,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: true,
       trending: true,
-      description: 'Fe-550 TMT steel rebar, 8mm-25mm sizes.'),
+      description: 'Fe-550 TMT steel rebar, 8mm-25mm sizes.',
+      imageUrl: imgSteel,
+      subcategoryId: 'steel-tmt-steel',
+      subcategoryName: 'TMT Steel'),
   Product(
       id: 'p4',
       name: 'UltraTech Cement',
@@ -131,7 +177,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: true,
-      description: '50 kg bag, trusted brand cement.'),
+      description: '50 kg bag, trusted brand cement.',
+      imageUrl: imgCement,
+      subcategoryId: 'cement-ppc-cement',
+      subcategoryName: 'PPC Cement'),
   Product(
       id: 'p5',
       name: 'River Sand',
@@ -147,7 +196,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: false,
-      description: 'Washed river sand, plaster aur concrete ke liye.'),
+      description: 'Washed river sand, plaster aur concrete ke liye.',
+      imageUrl: imgSand,
+      subcategoryId: 'sand-river-sand',
+      subcategoryName: 'River Sand'),
   Product(
       id: 'p6',
       name: 'Wall Paint - 20L',
@@ -163,7 +215,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: true,
       trending: true,
-      description: 'Premium interior emulsion paint, 20 litre.'),
+      description: 'Premium interior emulsion paint, 20 litre.',
+      imageUrl: imgPaint,
+      subcategoryId: 'paint-interior-paint',
+      subcategoryName: 'Interior Paint'),
   Product(
       id: 'p7',
       name: 'Copper Wire Roll',
@@ -179,7 +234,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: true,
-      description: '1.5 sq mm copper wire, 90 metre, ISI marked.'),
+      description: '1.5 sq mm copper wire, 90 metre, ISI marked.',
+      imageUrl: imgElectrician,
+      subcategoryId: 'electrical-wires-cables',
+      subcategoryName: 'Wires & Cables'),
   Product(
       id: 'p8',
       name: 'PVC Pipe 4 inch',
@@ -195,7 +253,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: false,
-      description: 'Heavy duty PVC pipe, 3 metre length.'),
+      description: 'Heavy duty PVC pipe, 3 metre length.',
+      imageUrl: imgPipesWall,
+      subcategoryId: 'plumbing-pipes-fittings',
+      subcategoryName: 'Pipes & Fittings'),
   Product(
       id: 'p9',
       name: 'Floor Tiles 2x2 ft',
@@ -211,7 +272,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: true,
       trending: true,
-      description: 'Glossy vitrified floor tiles, kai designs.'),
+      description: 'Glossy vitrified floor tiles, kai designs.',
+      imageUrl: imgTiles,
+      subcategoryId: 'tiles-floor-tiles',
+      subcategoryName: 'Floor Tiles'),
   Product(
       id: 'p10',
       name: 'AAC Blocks',
@@ -227,7 +291,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: true,
-      description: 'Lightweight AAC blocks, fast construction.'),
+      description: 'Lightweight AAC blocks, fast construction.',
+      imageUrl: imgBricksWall,
+      subcategoryId: 'bricks-aac-blocks',
+      subcategoryName: 'AAC Blocks'),
   Product(
       id: 'p11',
       name: 'MS Angle Steel',
@@ -243,7 +310,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: false,
-      description: 'MS angle for fabrication aur structure work.'),
+      description: 'MS angle for fabrication aur structure work.',
+      imageUrl: imgSteel,
+      subcategoryId: 'steel-ms-angle',
+      subcategoryName: 'MS Angle'),
   Product(
       id: 'p12',
       name: 'Wall Putty 40kg',
@@ -259,7 +329,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: false,
-      description: 'Smooth wall finish premium putty, 40 kg.'),
+      description: 'Smooth wall finish premium putty, 40 kg.',
+      imageUrl: imgPlaster,
+      subcategoryId: 'paint-wall-putty',
+      subcategoryName: 'Wall Putty'),
   Product(
       id: 'p13',
       name: 'BWP Plywood 18mm',
@@ -275,7 +348,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: true,
       trending: true,
-      description: 'Waterproof plywood sheet 8x4 ft, furniture ke liye.'),
+      description: 'Waterproof plywood sheet 8x4 ft, furniture ke liye.',
+      imageUrl: imgPlywood,
+      subcategoryId: 'plywood-bwp-plywood',
+      subcategoryName: 'BWP Plywood'),
   Product(
       id: 'p14',
       name: 'Laminate Sheet',
@@ -291,7 +367,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: false,
-      description: 'Decorative laminate, kai colours available.'),
+      description: 'Decorative laminate, kai colours available.',
+      imageUrl: imgLaminate,
+      subcategoryId: 'plywood-laminates',
+      subcategoryName: 'Laminates'),
   Product(
       id: 'p15',
       name: 'Gypsum Board',
@@ -307,7 +386,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: true,
-      description: 'False ceiling gypsum board 6x4 ft.'),
+      description: 'False ceiling gypsum board 6x4 ft.',
+      imageUrl: imgPlaster,
+      subcategoryId: 'false-ceiling-gypsum-board',
+      subcategoryName: 'Gypsum Board'),
   Product(
       id: 'p16',
       name: 'POP Powder 25kg',
@@ -323,7 +405,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: false,
-      description: 'Plaster of Paris, ceiling aur wall design ke liye.'),
+      description: 'Plaster of Paris, ceiling aur wall design ke liye.',
+      imageUrl: imgCement,
+      subcategoryId: 'false-ceiling-pop-powder',
+      subcategoryName: 'POP Powder'),
   Product(
       id: 'p17',
       name: 'Tile Adhesive 20kg',
@@ -339,7 +424,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: true,
       trending: false,
-      description: 'Strong tile adhesive, floor aur wall dono ke liye.'),
+      description: 'Strong tile adhesive, floor aur wall dono ke liye.',
+      imageUrl: imgTiles,
+      subcategoryId: 'adhesive-tile-adhesive',
+      subcategoryName: 'Tile Adhesive'),
   Product(
       id: 'p18',
       name: 'Silicone Sealant',
@@ -355,7 +443,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: false,
-      description: 'Waterproof silicone sealant tube.'),
+      description: 'Waterproof silicone sealant tube.',
+      imageUrl: imgPipesWall,
+      subcategoryId: 'adhesive-silicone-sealant',
+      subcategoryName: 'Silicone Sealant'),
   Product(
       id: 'p19',
       name: 'LED Panel Light 12W',
@@ -371,7 +462,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: true,
       trending: true,
-      description: 'Bright LED panel light, false ceiling ke liye.'),
+      description: 'Bright LED panel light, false ceiling ke liye.',
+      imageUrl: imgCeilingFan,
+      subcategoryId: 'lights-panel-light',
+      subcategoryName: 'Panel Light'),
   Product(
       id: 'p20',
       name: 'LED Bulb 9W (Pack of 4)',
@@ -387,7 +481,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: true,
-      description: 'Energy saving LED bulbs, 1 saal warranty.'),
+      description: 'Energy saving LED bulbs, 1 saal warranty.',
+      imageUrl: imgBulb,
+      subcategoryId: 'lights-led-bulb',
+      subcategoryName: 'LED Bulb'),
   Product(
       id: 'p21',
       name: 'Door Handle Set',
@@ -403,7 +500,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: false,
-      description: 'Premium door handle with lock set.'),
+      description: 'Premium door handle with lock set.',
+      imageUrl: imgHandle,
+      subcategoryId: 'hardware-door-handles',
+      subcategoryName: 'Door Handles'),
   Product(
       id: 'p22',
       name: 'Hinges (Pack of 6)',
@@ -419,7 +519,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: false,
-      description: 'Stainless steel door hinges.'),
+      description: 'Stainless steel door hinges.',
+      imageUrl: imgHandle,
+      subcategoryId: 'hardware-hinges',
+      subcategoryName: 'Hinges'),
   Product(
       id: 'p23',
       name: 'Wash Basin',
@@ -435,7 +538,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: true,
       trending: false,
-      description: 'Ceramic wash basin, glossy white finish.'),
+      description: 'Ceramic wash basin, glossy white finish.',
+      imageUrl: imgBasin,
+      subcategoryId: 'sanitary-wash-basin',
+      subcategoryName: 'Wash Basin'),
   Product(
       id: 'p24',
       name: 'Western Commode',
@@ -451,7 +557,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: true,
-      description: 'One-piece western commode, soft close seat.'),
+      description: 'One-piece western commode, soft close seat.',
+      imageUrl: imgBathroom,
+      subcategoryId: 'sanitary-western-commode',
+      subcategoryName: 'Western Commode'),
   Product(
       id: 'p25',
       name: 'Waterproofing Chemical 20L',
@@ -467,7 +576,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: true,
-      description: 'Terrace aur bathroom waterproofing coating.'),
+      description: 'Terrace aur bathroom waterproofing coating.',
+      imageUrl: imgPaintRoller,
+      subcategoryId: 'waterproofing-terrace-coating',
+      subcategoryName: 'Terrace Coating'),
   Product(
       id: 'p26',
       name: 'Dr. Fixit Type Repair Kit',
@@ -483,7 +595,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: false,
-      description: 'Crack repair aur leakage band karne ki kit.'),
+      description: 'Crack repair aur leakage band karne ki kit.',
+      imageUrl: imgPlaster,
+      subcategoryId: 'waterproofing-crack-repair',
+      subcategoryName: 'Crack Repair'),
   Product(
       id: 'p27',
       name: 'Cordless Drill Machine',
@@ -499,7 +614,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: true,
       trending: true,
-      description: '12V cordless drill, 2 battery ke saath.'),
+      description: '12V cordless drill, 2 battery ke saath.',
+      imageUrl: imgDrill,
+      subcategoryId: 'tools-drill-machine',
+      subcategoryName: 'Drill Machine'),
   Product(
       id: 'p28',
       name: 'Angle Grinder',
@@ -515,7 +633,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: false,
-      description: 'Heavy duty angle grinder, cutting ke liye.'),
+      description: 'Heavy duty angle grinder, cutting ke liye.',
+      imageUrl: imgGrinder,
+      subcategoryId: 'tools-angle-grinder',
+      subcategoryName: 'Angle Grinder'),
   Product(
       id: 'p29',
       name: 'Tile Grout 1kg',
@@ -531,7 +652,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: false,
-      description: 'Tile joints ke liye waterproof grout.'),
+      description: 'Tile joints ke liye waterproof grout.',
+      imageUrl: imgTiles,
+      subcategoryId: 'tile-chemical-tile-grout',
+      subcategoryName: 'Tile Grout'),
   Product(
       id: 'p30',
       name: 'Tile Spacer (Pack of 100)',
@@ -547,7 +671,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: false,
-      description: 'Barabar tile gap ke liye spacers.'),
+      description: 'Barabar tile gap ke liye spacers.',
+      imageUrl: imgBathroom,
+      subcategoryId: 'tile-chemical-tile-spacer',
+      subcategoryName: 'Tile Spacer'),
   Product(
       id: 'p31',
       name: 'Ceiling Fan 1200mm',
@@ -563,7 +690,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: true,
       trending: true,
-      description: 'High speed ceiling fan, 2 saal warranty.'),
+      description: 'High speed ceiling fan, 2 saal warranty.',
+      imageUrl: imgCeilingFan,
+      subcategoryId: 'appliances-ceiling-fan',
+      subcategoryName: 'Ceiling Fan'),
   Product(
       id: 'p32',
       name: 'Exhaust Fan',
@@ -579,7 +709,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: false,
-      description: 'Kitchen/bathroom exhaust fan.'),
+      description: 'Kitchen/bathroom exhaust fan.',
+      imageUrl: imgFan,
+      subcategoryId: 'appliances-exhaust-fan',
+      subcategoryName: 'Exhaust Fan'),
   Product(
       id: 'p33',
       name: 'Coarse Aggregate 20mm',
@@ -595,7 +728,10 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: false,
-      description: 'Concrete ke liye 20mm aggregate (gitti).'),
+      description: 'Concrete ke liye 20mm aggregate (gitti).',
+      imageUrl: imgAggregate,
+      subcategoryId: 'sand-coarse-aggregate',
+      subcategoryName: 'Coarse Aggregate'),
   Product(
       id: 'p34',
       name: 'CPVC Pipe 1 inch',
@@ -611,7 +747,242 @@ const List<Product> demoProducts = <Product>[
       deliveryMins: 30,
       bestSeller: false,
       trending: true,
-      description: 'Hot aur cold water ke liye CPVC pipe.'),
+      description: 'Hot aur cold water ke liye CPVC pipe.',
+      imageUrl: imgPipes,
+      subcategoryId: 'plumbing-pipes-fittings',
+      subcategoryName: 'Pipes & Fittings'),
+];
+
+/// Har main category ki subcategories (category screen ke left rail ke liye).
+String subCategoryId(String categoryId, String name) =>
+    '$categoryId-${name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-')}';
+
+final Map<String, List<List<String>>> _subCategoryData =
+    <String, List<List<String>>>{
+  'cement': <List<String>>[
+    <String>['OPC Cement', imgCementBags],
+    <String>['PPC Cement', imgCement],
+    <String>['White Cement', imgPlaster],
+    <String>['Wall Putty', imgPaintRoller],
+    <String>['POP & Gypsum', imgPlaster],
+  ],
+  'bricks': <List<String>>[
+    <String>['Red Clay Bricks', imgBricks],
+    <String>['AAC Blocks', imgBricksWall],
+    <String>['Fly Ash Bricks', imgBricks],
+    <String>['Concrete Blocks', imgBricksWall],
+    <String>['Paver Blocks', imgAggregate],
+  ],
+  'steel': <List<String>>[
+    <String>['TMT Steel', imgSteel],
+    <String>['MS Angle', imgSteel],
+    <String>['Steel Pipe', imgPipes],
+    <String>['Binding Wire', imgSteel],
+    <String>['Steel Sheet', imgGrinder],
+  ],
+  'sand': <List<String>>[
+    <String>['River Sand', imgSand],
+    <String>['M-Sand', imgSand],
+    <String>['Coarse Aggregate', imgAggregate],
+    <String>['Fine Aggregate', imgAggregate],
+    <String>['Stone Dust', imgSand],
+  ],
+  'paint': <List<String>>[
+    <String>['Interior Paint', imgPaint],
+    <String>['Exterior Paint', imgPaintRoller],
+    <String>['Wall Putty', imgPlaster],
+    <String>['Primer', imgPaint],
+    <String>['Enamel Paint', imgPaintRoller],
+  ],
+  'electrical': <List<String>>[
+    <String>['Wires & Cables', imgElectrician],
+    <String>['Switches & Sockets', imgSwitch],
+    <String>['MCB & DB', imgElectrician],
+    <String>['Lighting', imgBulb],
+    <String>['Motor & Pumps', imgFan],
+  ],
+  'plumbing': <List<String>>[
+    <String>['Pipes & Fittings', imgPipesWall],
+    <String>['Taps & Faucets', imgBasin],
+    <String>['WC & Bath', imgBathroom],
+    <String>['Showers & Basins', imgBasin],
+    <String>['Valves & Accessories', imgPipes],
+  ],
+  'tiles': <List<String>>[
+    <String>['Floor Tiles', imgTiles],
+    <String>['Wall Tiles', imgBathroom],
+    <String>['Bathroom Tiles', imgBathroom],
+    <String>['Kitchen Tiles', imgTiles],
+    <String>['Marble & Granite', imgTiles],
+  ],
+  'plywood': <List<String>>[
+    <String>['BWP Plywood', imgPlywood],
+    <String>['Laminates', imgLaminate],
+    <String>['MDF Board', imgPlywood],
+    <String>['Veneer', imgLaminate],
+    <String>['Block Board', imgPlywood],
+  ],
+  'false-ceiling': <List<String>>[
+    <String>['Gypsum Board', imgPlaster],
+    <String>['POP Powder', imgCement],
+    <String>['Ceiling Tiles', imgCeilingFan],
+    <String>['Grid & Channel', imgSteel],
+    <String>['Drywall Accessories', imgHandle],
+  ],
+  'adhesive': <List<String>>[
+    <String>['Tile Adhesive', imgTiles],
+    <String>['Silicone Sealant', imgPipesWall],
+    <String>['Wood Adhesive', imgPlywood],
+    <String>['Epoxy', imgGrinder],
+    <String>['PU Foam', imgPlaster],
+  ],
+  'lights': <List<String>>[
+    <String>['LED Bulb', imgBulb],
+    <String>['Panel Light', imgCeilingFan],
+    <String>['Ceiling Light', imgCeilingFan],
+    <String>['Wall Light', imgBulb],
+    <String>['Flood Light', imgElectrician],
+  ],
+  'hardware': <List<String>>[
+    <String>['Door Handles', imgHandle],
+    <String>['Hinges', imgHandle],
+    <String>['Locks', imgHandle],
+    <String>['Drawer Channels', imgLaminate],
+    <String>['Screws & Nails', imgDrill],
+  ],
+  'sanitary': <List<String>>[
+    <String>['Wash Basin', imgBasin],
+    <String>['Western Commode', imgBathroom],
+    <String>['Faucets', imgBasin],
+    <String>['Shower Set', imgBathroom],
+    <String>['Bathroom Accessories', imgBasin],
+  ],
+  'waterproofing': <List<String>>[
+    <String>['Terrace Coating', imgPaintRoller],
+    <String>['Bathroom Waterproofing', imgBathroom],
+    <String>['Crack Repair', imgPlaster],
+    <String>['Damp Proof', imgPaint],
+    <String>['Membrane', imgAggregate],
+  ],
+  'tools': <List<String>>[
+    <String>['Drill Machine', imgDrill],
+    <String>['Angle Grinder', imgGrinder],
+    <String>['Hand Tools', imgDrill],
+    <String>['Measuring Tools', imgHandle],
+    <String>['Safety Gear', imgElectrician],
+  ],
+  'tile-chemical': <List<String>>[
+    <String>['Tile Grout', imgTiles],
+    <String>['Tile Spacer', imgBathroom],
+    <String>['Tile Adhesive', imgTiles],
+    <String>['Tile Cleaner', imgBathroom],
+    <String>['Epoxy Grout', imgTiles],
+  ],
+  'appliances': <List<String>>[
+    <String>['Ceiling Fan', imgCeilingFan],
+    <String>['Exhaust Fan', imgFan],
+    <String>['Water Heater', imgBathroom],
+    <String>['Air Cooler', imgFan],
+    <String>['Kitchen Chimney', imgLaminate],
+  ],
+};
+
+final List<SubCategory> demoSubCategories = <SubCategory>[
+  for (final MapEntry<String, List<List<String>>> e in _subCategoryData.entries)
+    for (final List<String> sub in e.value)
+      SubCategory(
+        id: subCategoryId(e.key, sub[0]),
+        name: sub[0],
+        categoryId: e.key,
+        imageUrl: sub[1],
+      ),
+];
+
+List<SubCategory> subCategoriesOf(String categoryId) => demoSubCategories
+    .where((SubCategory s) => s.categoryId == categoryId)
+    .toList();
+
+const Map<String, double> _basePrice = <String, double>{
+  'cement': 350,
+  'bricks': 9,
+  'steel': 55,
+  'sand': 1500,
+  'paint': 1200,
+  'electrical': 450,
+  'plumbing': 380,
+  'tiles': 55,
+  'plywood': 1800,
+  'false-ceiling': 550,
+  'adhesive': 320,
+  'lights': 399,
+  'hardware': 420,
+  'sanitary': 1450,
+  'waterproofing': 1100,
+  'tools': 1290,
+  'tile-chemical': 220,
+  'appliances': 1590,
+};
+const Map<String, String> _baseUnit = <String, String>{
+  'cement': 'bag',
+  'bricks': 'piece',
+  'steel': 'kg',
+  'sand': 'ton',
+  'paint': 'bucket',
+  'electrical': 'piece',
+  'plumbing': 'piece',
+  'tiles': 'sq ft',
+  'plywood': 'sheet',
+  'false-ceiling': 'sheet',
+  'adhesive': 'pack',
+  'lights': 'piece',
+  'hardware': 'set',
+  'sanitary': 'piece',
+  'waterproofing': 'bucket',
+  'tools': 'piece',
+  'tile-chemical': 'pack',
+  'appliances': 'piece',
+};
+
+/// Har subcategory mein kam se kam ek product ho, isliye demo catalog
+/// ke baaki products yahan se bante hain (real photo ke saath).
+List<Product> _generatedProducts() {
+  final Set<String> covered =
+      _baseProducts.map((Product p) => p.subcategoryId).toSet();
+  final List<Product> out = <Product>[];
+  int i = 0;
+  for (final SubCategory sub in demoSubCategories) {
+    if (covered.contains(sub.id)) continue;
+    final Category cat =
+        demoCategories.firstWhere((Category c) => c.id == sub.categoryId);
+    final Supplier sup = demoSuppliers[i % demoSuppliers.length];
+    final double price =
+        (_basePrice[sub.categoryId] ?? 499) * (1 + (i % 4) * 0.15);
+    out.add(Product(
+      id: 'gen-${sub.id}',
+      name: '${sub.name} - Premium',
+      categoryId: cat.id,
+      categoryName: cat.name,
+      supplierId: sup.id,
+      supplierName: sup.name,
+      price: price.roundToDouble(),
+      mrp: (price * 1.3).roundToDouble(),
+      unit: _baseUnit[sub.categoryId] ?? 'piece',
+      inStock: true,
+      stock: 250,
+      deliveryMins: 30,
+      imageUrl: sub.imageUrl,
+      subcategoryId: sub.id,
+      subcategoryName: sub.name,
+      description: '${sub.name} - verified supplier se, 30 minute delivery.',
+    ));
+    i++;
+  }
+  return out;
+}
+
+final List<Product> demoProducts = <Product>[
+  ..._baseProducts,
+  ..._generatedProducts(),
 ];
 
 const List<ExpertService> demoServices = <ExpertService>[

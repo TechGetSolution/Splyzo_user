@@ -13,11 +13,34 @@ int _toInt(dynamic v, [int fallback = 0]) {
 class Category {
   final String id;
   final String name;
-  const Category({required this.id, required this.name});
+  final String imageUrl;
+  const Category({required this.id, required this.name, this.imageUrl = ''});
 
   factory Category.fromJson(Map<String, dynamic> j) => Category(
         id: (j['id'] ?? j['_id'] ?? '').toString(),
         name: (j['name'] ?? 'Category').toString(),
+        imageUrl: (j['imageUrl'] ?? j['image'] ?? '').toString(),
+      );
+}
+
+/// Category ke andar ki chhoti category (left rail mein dikhti hai).
+class SubCategory {
+  final String id;
+  final String name;
+  final String categoryId;
+  final String imageUrl;
+  const SubCategory({
+    required this.id,
+    required this.name,
+    required this.categoryId,
+    this.imageUrl = '',
+  });
+
+  factory SubCategory.fromJson(Map<String, dynamic> j) => SubCategory(
+        id: (j['id'] ?? j['_id'] ?? '').toString(),
+        name: (j['name'] ?? 'Subcategory').toString(),
+        categoryId: (j['categoryId'] ?? '').toString(),
+        imageUrl: (j['imageUrl'] ?? j['image'] ?? '').toString(),
       );
 }
 
@@ -76,6 +99,9 @@ class Product {
   final int deliveryMins;
   final bool bestSeller;
   final bool trending;
+  final String imageUrl;
+  final String subcategoryId;
+  final String subcategoryName;
 
   const Product({
     required this.id,
@@ -93,7 +119,34 @@ class Product {
     this.deliveryMins = 30,
     this.bestSeller = false,
     this.trending = false,
+    this.imageUrl = '',
+    this.subcategoryId = '',
+    this.subcategoryName = '',
   });
+
+  Product copyWith(
+      {String? imageUrl, String? subcategoryId, String? subcategoryName}) {
+    return Product(
+      id: id,
+      name: name,
+      categoryId: categoryId,
+      categoryName: categoryName,
+      supplierId: supplierId,
+      supplierName: supplierName,
+      price: price,
+      unit: unit,
+      inStock: inStock,
+      stock: stock,
+      description: description,
+      mrp: mrp,
+      deliveryMins: deliveryMins,
+      bestSeller: bestSeller,
+      trending: trending,
+      imageUrl: imageUrl ?? this.imageUrl,
+      subcategoryId: subcategoryId ?? this.subcategoryId,
+      subcategoryName: subcategoryName ?? this.subcategoryName,
+    );
+  }
 
   int get discountPercent =>
       mrp > price && mrp > 0 ? (((mrp - price) / mrp) * 100).round() : 0;
@@ -105,16 +158,27 @@ class Product {
         categoryName: (j['categoryName'] ?? j['category'] ?? '').toString(),
         supplierId: (j['supplierId'] ?? '').toString(),
         supplierName: (j['supplierName'] ?? '').toString(),
-        price: _toDouble(j['price']),
+        price:
+            _toDouble(j['effectivePrice'] ?? j['discountPrice'] ?? j['price']),
         unit: (j['unit'] ?? 'piece').toString(),
         inStock: j['inStock'] != false && _toInt(j['stock'], 1) > 0,
         stock: _toInt(j['stock'], 100),
         description:
             (j['description'] ?? 'Quality building material.').toString(),
-        mrp: _toDouble(j['mrp'] ?? j['compareAtPrice']),
+        mrp: _toDouble(j['mrp'] ??
+            j['compareAtPrice'] ??
+            (j['discountPrice'] != null ? j['price'] : null)),
         deliveryMins: _toInt(j['deliveryMins'] ?? j['deliveryMinutes'], 30),
-        bestSeller: j['bestSeller'] == true,
-        trending: j['trending'] == true,
+        bestSeller: j['bestSeller'] == true || j['isBestSeller'] == true,
+        trending: j['trending'] == true || j['isTrending'] == true,
+        imageUrl: (j['imageUrl'] ?? j['image'] ?? '').toString(),
+        subcategoryId:
+            (j['subcategoryId'] ?? j['subCategoryId'] ?? '').toString(),
+        subcategoryName: (j['subcategoryName'] ??
+                j['subCategoryName'] ??
+                j['subcategory'] ??
+                '')
+            .toString(),
       );
 }
 

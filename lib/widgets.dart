@@ -165,6 +165,212 @@ Color categoryColor(String name) {
   return AppColors.lightBlue;
 }
 
+/// Real photo with sundar fallback: image load fail ho to icon + rang.
+class MaterialImage extends StatelessWidget {
+  final String imageUrl;
+  final String fallbackName;
+  final double? height;
+  final double? width;
+  final double radius;
+  const MaterialImage({
+    super.key,
+    required this.imageUrl,
+    required this.fallbackName,
+    this.height,
+    this.width,
+    this.radius = 14,
+  });
+
+  Widget _fallback() {
+    return Container(
+      height: height,
+      width: width ?? double.infinity,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: <Color>[categoryColor(fallbackName), AppColors.lightBlue],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: Icon(categoryIcon(fallbackName), size: 40, color: AppColors.navy),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (imageUrl.isEmpty) return _fallback();
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: Image.network(
+        imageUrl,
+        height: height,
+        width: width ?? double.infinity,
+        fit: BoxFit.cover,
+        loadingBuilder:
+            (BuildContext context, Widget child, ImageChunkEvent? progress) {
+          if (progress == null) return child;
+          return Container(
+            height: height,
+            width: width ?? double.infinity,
+            color: categoryColor(fallbackName),
+            child: const Center(
+              child: SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2.4, color: AppColors.orange),
+              ),
+            ),
+          );
+        },
+        errorBuilder: (BuildContext context, Object error, StackTrace? st) =>
+            _fallback(),
+      ),
+    );
+  }
+}
+
+/// Quick-commerce style ADD TO CART button.
+/// Dabane par wahi button "- qty +" stepper ban jata hai,
+/// qty 0 karne par wapas ADD TO CART.
+class AddToCartButton extends StatelessWidget {
+  final Product product;
+  final int quantity;
+  final ValueChanged<int> onQuantityChanged;
+  const AddToCartButton({
+    super.key,
+    required this.product,
+    required this.quantity,
+    required this.onQuantityChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!product.inStock) {
+      return SizedBox(
+        height: 42,
+        width: double.infinity,
+        child: ElevatedButton(
+          onPressed: null,
+          style: ElevatedButton.styleFrom(
+            minimumSize: const Size.fromHeight(42),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          child: const Text('OUT OF STOCK',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+        ),
+      );
+    }
+    if (quantity <= 0) {
+      return SizedBox(
+        height: 42,
+        width: double.infinity,
+        child: ElevatedButton(
+          onPressed: () => onQuantityChanged(1),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.orange,
+            foregroundColor: Colors.white,
+            minimumSize: const Size.fromHeight(42),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          child: const Text('ADD TO CART',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
+        ),
+      );
+    }
+    return Container(
+      height: 42,
+      decoration: BoxDecoration(
+        color: AppColors.orange,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: IconButton(
+              onPressed: () => onQuantityChanged(quantity - 1),
+              icon: const Icon(Icons.remove, color: Colors.white, size: 20),
+              tooltip: 'Kam karo',
+            ),
+          ),
+          Text('$quantity',
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900)),
+          Expanded(
+            child: IconButton(
+              onPressed: () => onQuantityChanged(quantity + 1),
+              icon: const Icon(Icons.add, color: Colors.white, size: 20),
+              tooltip: 'Aur add karo',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Neeche floating cart bar: "X items | total" + View Cart.
+class FloatingCartBar extends StatelessWidget {
+  final int itemCount;
+  final double total;
+  final VoidCallback onTap;
+  const FloatingCartBar({
+    super.key,
+    required this.itemCount,
+    required this.total,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (itemCount <= 0) return const SizedBox.shrink();
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+        child: Material(
+          color: AppColors.navy,
+          borderRadius: BorderRadius.circular(16),
+          elevation: 6,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(16),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+              child: Row(
+                children: <Widget>[
+                  const Icon(Icons.shopping_cart, color: Colors.white),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      '$itemCount ${itemCount == 1 ? 'item' : 'items'}  |  ${money(total)}',
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                  const Text('View Cart',
+                      style: TextStyle(
+                          color: AppColors.orange,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900)),
+                  const Icon(Icons.arrow_forward,
+                      color: AppColors.orange, size: 18),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class CategoryTile extends StatelessWidget {
   final Category category;
   final VoidCallback onTap;
@@ -181,33 +387,29 @@ class CategoryTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AppColors.border),
         ),
-        padding: const EdgeInsets.all(8),
+        clipBehavior: Clip.antiAlias,
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                color: categoryColor(category.name),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(
-                categoryIcon(category.name),
-                color: AppColors.navy,
-                size: 25,
+            Expanded(
+              child: MaterialImage(
+                imageUrl: category.imageUrl,
+                fallbackName: category.name,
+                radius: 0,
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              category.name,
-              maxLines: 2,
-              textAlign: TextAlign.center,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textDark,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+              child: Text(
+                category.name,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textDark,
+                ),
               ),
             ),
           ],
@@ -348,18 +550,10 @@ class ProductVisual extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return MaterialImage(
+      imageUrl: product.imageUrl,
+      fallbackName: product.categoryName,
       height: height,
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: categoryColor(product.categoryName),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Icon(
-        categoryIcon(product.categoryName),
-        size: height * 0.45,
-        color: AppColors.navy,
-      ),
     );
   }
 }
@@ -414,13 +608,15 @@ Widget productBadges(Product product) {
 
 class ProductCard extends StatelessWidget {
   final Product product;
+  final int quantity;
   final VoidCallback onTap;
-  final VoidCallback onAdd;
+  final ValueChanged<int> onQuantityChanged;
   const ProductCard({
     super.key,
     required this.product,
+    required this.quantity,
     required this.onTap,
-    required this.onAdd,
+    required this.onQuantityChanged,
   });
 
   @override
@@ -434,14 +630,34 @@ class ProductCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AppColors.border),
         ),
+        clipBehavior: Clip.antiAlias,
         padding: const EdgeInsets.all(10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Stack(children: <Widget>[
               Opacity(
-                  opacity: product.inStock ? 1 : 0.45,
-                  child: ProductVisual(product: product, height: 64)),
+                opacity: product.inStock ? 1 : 0.45,
+                child: ProductVisual(product: product, height: 104),
+              ),
+              if (product.discountPercent > 0)
+                Positioned(
+                  top: 6,
+                  left: 6,
+                  child: SmallBadge(
+                      label: '${product.discountPercent}% OFF',
+                      bg: AppColors.orange,
+                      fg: Colors.white),
+                ),
+              Positioned(
+                bottom: 6,
+                left: 6,
+                child: SmallBadge(
+                    label: '${product.deliveryMins} min',
+                    bg: Colors.white,
+                    fg: AppColors.green,
+                    icon: Icons.bolt),
+              ),
               if (!product.inStock)
                 const Positioned.fill(
                     child: Center(
@@ -450,60 +666,58 @@ class ProductCard extends StatelessWidget {
                             bg: Colors.red,
                             fg: Colors.white))),
             ]),
-            const SizedBox(height: 8),
-            productBadges(product),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Text(
               product.name,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontWeight: FontWeight.w800,
                 color: AppColors.textDark,
+                height: 1.2,
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 3),
             Text(
-              product.supplierName,
+              'per ${product.unit} • ${product.supplierName}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, color: AppColors.textGrey),
+              style: const TextStyle(fontSize: 11.5, color: AppColors.textGrey),
             ),
             const Spacer(),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text('${money(product.price)} / ${product.unit}',
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.navy)),
-                        if (product.mrp > product.price)
-                          Text(money(product.mrp),
-                              style: const TextStyle(
-                                  fontSize: 11,
-                                  color: AppColors.textGrey,
-                                  decoration: TextDecoration.lineThrough)),
-                      ]),
-                ),
-                SizedBox(
-                  height: 34,
-                  child: ElevatedButton(
-                    onPressed: product.inStock ? onAdd : null,
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(58, 34),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: Text(product.inStock ? 'Add +' : 'Out of Stock',
-                        style: const TextStyle(fontSize: 11)),
-                  ),
-                ),
-              ],
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  Text(money(product.price),
+                      style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.navy)),
+                  if (product.mrp > product.price) ...<Widget>[
+                    const SizedBox(width: 6),
+                    Text(money(product.mrp),
+                        style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textGrey,
+                            decoration: TextDecoration.lineThrough)),
+                    const SizedBox(width: 4),
+                    Text('${product.discountPercent}% off',
+                        style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.green)),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            AddToCartButton(
+              product: product,
+              quantity: quantity,
+              onQuantityChanged: onQuantityChanged,
             ),
           ],
         ),
@@ -514,13 +728,15 @@ class ProductCard extends StatelessWidget {
 
 class ProductRow extends StatelessWidget {
   final Product product;
+  final int quantity;
   final VoidCallback onTap;
-  final VoidCallback onAdd;
+  final ValueChanged<int> onQuantityChanged;
   const ProductRow({
     super.key,
     required this.product,
+    required this.quantity,
     required this.onTap,
-    required this.onAdd,
+    required this.onQuantityChanged,
   });
 
   @override
@@ -537,10 +753,25 @@ class ProductRow extends StatelessWidget {
         ),
         padding: const EdgeInsets.all(12),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             SizedBox(
-              width: 72,
-              child: ProductVisual(product: product, height: 72),
+              width: 88,
+              child: Stack(children: <Widget>[
+                Opacity(
+                  opacity: product.inStock ? 1 : 0.45,
+                  child: ProductVisual(product: product, height: 88),
+                ),
+                if (product.discountPercent > 0)
+                  Positioned(
+                    top: 5,
+                    left: 5,
+                    child: SmallBadge(
+                        label: '${product.discountPercent}% OFF',
+                        bg: AppColors.orange,
+                        fg: Colors.white),
+                  ),
+              ]),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -549,6 +780,8 @@ class ProductRow extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     product.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       color: AppColors.textDark,
@@ -557,41 +790,46 @@ class ProductRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     product.inStock
-                        ? '${product.supplierName} • In stock'
-                        : '${product.supplierName} • Out of stock',
+                        ? 'per ${product.unit} • ${product.supplierName}'
+                        : 'per ${product.unit} • Out of stock',
                     style: const TextStyle(
                         fontSize: 12, color: AppColors.textGrey),
                   ),
                   const SizedBox(height: 6),
                   productBadges(product),
-                  const SizedBox(height: 6),
-                  Row(children: <Widget>[
-                    Text('${money(product.price)} / ${product.unit}',
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.navy)),
-                    if (product.mrp > product.price) ...<Widget>[
-                      const SizedBox(width: 8),
-                      Text(money(product.mrp),
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: <Widget>[
+                      Text(money(product.price),
                           style: const TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textGrey,
-                              decoration: TextDecoration.lineThrough)),
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.navy)),
+                      if (product.mrp > product.price) ...<Widget>[
+                        const SizedBox(width: 6),
+                        Text(money(product.mrp),
+                            style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textGrey,
+                                decoration: TextDecoration.lineThrough)),
+                        const SizedBox(width: 4),
+                        Text('${product.discountPercent}% off',
+                            style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.green)),
+                      ],
                     ],
-                  ]),
+                  ),
+                  const SizedBox(height: 10),
+                  AddToCartButton(
+                    product: product,
+                    quantity: quantity,
+                    onQuantityChanged: onQuantityChanged,
+                  ),
                 ],
               ),
-            ),
-            IconButton.filled(
-              onPressed: product.inStock ? onAdd : null,
-              style: IconButton.styleFrom(
-                backgroundColor: AppColors.orange,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              icon: const Icon(Icons.add),
             ),
           ],
         ),

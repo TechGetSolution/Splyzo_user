@@ -6,6 +6,29 @@ product detail, cart, checkout, order placed, my orders, track order,
 profile aur bulk quote form. Full responsive (phone + tablet).
 
 ## Naye features
+- **Category screen (quick-commerce style)**: upar search bar
+  ("Cement search karo..." jaisa category-wise placeholder) + filter icon
+  (in stock / discount / price sort). Left side vertical rail mein
+  subcategories (real photo + naam, selected orange highlight), right side
+  2-column product grid. Har main category (18) ke andar 5 subcategories
+  hain, jaise Cement: OPC/PPC/White Cement, Wall Putty, POP & Gypsum;
+  Electrical: Wires & Cables, Switches & Sockets, MCB & DB, Lighting,
+  Motor & Pumps; Plumbing: Pipes & Fittings, Taps & Faucets, WC & Bath,
+  Showers & Basins. Rail select karne par grid filter ho jata hai.
+- **ADD TO CART button**: har product card ke neeche poori chaudi orange
+  button. Dabane par wahi button `- qty +` stepper ban jata hai (bina
+  screen change hue), qty 0 karne par wapas ADD TO CART. Ye Home,
+  Best Sellers/Trending/Limited Sale, Search, Supplier, Category - har
+  jagah kaam karta hai.
+- **Floating cart bar**: cart mein item ho to neeche
+  `X items | Rs total` + **View Cart** bar dikhta hai, tap par cart khulta hai.
+- **Real material images**: har category, subcategory aur product par asli
+  photo (cement bag, bricks, steel, sand, paint, wire, pipe, tiles,
+  plywood, tools aadi). Sirf free/stable Pexels/Unsplash direct URLs hain,
+  sab curl se 200 + image/jpeg verify ki gayi hain. Image load fail ho to
+  icon + rang wala sundar fallback dikhta hai, app crash nahi hoti.
+  Backend se `imageUrl` aaye to wahi use hota hai; na aaye to category ki
+  real photo automatic lag jati hai.
 - Home: **30 minute delivery** banner, **No Minimum Quantity** badge,
   Best Sellers, Trending Products, **Limited Sale** (live countdown timer),
   Offers section.
