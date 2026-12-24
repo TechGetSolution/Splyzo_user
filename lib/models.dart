@@ -53,7 +53,8 @@ class Supplier {
         openNow: j['openNow'] != false && j['isOpen'] != false,
         verified: j['verified'] != false,
         area: (j['area'] ?? j['address'] ?? 'Lal Bazar').toString(),
-        about: (j['about'] ?? j['description'] ??
+        about: (j['about'] ??
+                j['description'] ??
                 'Verified building material supplier.')
             .toString(),
       );
@@ -71,6 +72,10 @@ class Product {
   final bool inStock;
   final int stock;
   final String description;
+  final double mrp;
+  final int deliveryMins;
+  final bool bestSeller;
+  final bool trending;
 
   const Product({
     required this.id,
@@ -84,7 +89,14 @@ class Product {
     required this.inStock,
     required this.stock,
     required this.description,
+    this.mrp = 0,
+    this.deliveryMins = 30,
+    this.bestSeller = false,
+    this.trending = false,
   });
+
+  int get discountPercent =>
+      mrp > price && mrp > 0 ? (((mrp - price) / mrp) * 100).round() : 0;
 
   factory Product.fromJson(Map<String, dynamic> j) => Product(
         id: (j['id'] ?? j['_id'] ?? '').toString(),
@@ -99,6 +111,10 @@ class Product {
         stock: _toInt(j['stock'], 100),
         description:
             (j['description'] ?? 'Quality building material.').toString(),
+        mrp: _toDouble(j['mrp'] ?? j['compareAtPrice']),
+        deliveryMins: _toInt(j['deliveryMins'] ?? j['deliveryMinutes'], 30),
+        bestSeller: j['bestSeller'] == true,
+        trending: j['trending'] == true,
       );
 }
 
@@ -113,10 +129,12 @@ class OrderModel {
   final String id;
   final String title;
   final double total;
-  final String status; // PLACED, CONFIRMED, PACKED, OUT_FOR_DELIVERY, DELIVERED, CANCELLED
+  final String
+      status; // PLACED, CONFIRMED, PACKED, OUT_FOR_DELIVERY, DELIVERED, CANCELLED
   final String address;
   final String dateLabel;
   final int itemTypes;
+  final List<CartItem> items;
 
   const OrderModel({
     required this.id,
@@ -126,6 +144,7 @@ class OrderModel {
     required this.address,
     required this.dateLabel,
     required this.itemTypes,
+    this.items = const <CartItem>[],
   });
 
   String get statusLabel {
@@ -161,6 +180,44 @@ class OrderModel {
       itemTypes: items is List ? items.length : _toInt(j['itemTypes'], 1),
     );
   }
+}
+
+class ExpertService {
+  final String id;
+  final String name;
+  final String hindiName;
+  final double visitCharge;
+  final double dayRate;
+  final double rating;
+  final String description;
+  const ExpertService({
+    required this.id,
+    required this.name,
+    required this.hindiName,
+    required this.visitCharge,
+    required this.dayRate,
+    required this.rating,
+    required this.description,
+  });
+}
+
+class ServiceBooking {
+  final String id;
+  final ExpertService service;
+  final String dateLabel;
+  final String timeSlot;
+  final String address;
+  final String note;
+  final String status;
+  const ServiceBooking({
+    required this.id,
+    required this.service,
+    required this.dateLabel,
+    required this.timeSlot,
+    required this.address,
+    required this.note,
+    this.status = 'CONFIRMED',
+  });
 }
 
 String money(double v) {

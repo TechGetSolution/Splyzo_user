@@ -133,6 +133,21 @@ IconData categoryIcon(String name) {
   if (n.contains('paint')) return Icons.format_paint_outlined;
   if (n.contains('electric')) return Icons.electrical_services_outlined;
   if (n.contains('plumb')) return Icons.plumbing_outlined;
+  if (n.contains('plywood') || n.contains('laminate'))
+    return Icons.layers_outlined;
+  if (n.contains('ceiling') || n.contains('drywall'))
+    return Icons.roofing_outlined;
+  if (n.contains('adhesive') || n.contains('sealant'))
+    return Icons.opacity_outlined;
+  if (n.contains('light')) return Icons.lightbulb_outline;
+  if (n.contains('hardware') || n.contains('fitting'))
+    return Icons.handyman_outlined;
+  if (n.contains('sanitary') || n.contains('bath'))
+    return Icons.bathtub_outlined;
+  if (n.contains('water')) return Icons.water_drop_outlined;
+  if (n.contains('tool')) return Icons.construction_outlined;
+  if (n.contains('chemical')) return Icons.science_outlined;
+  if (n.contains('appliance')) return Icons.kitchen_outlined;
   if (n.contains('tile')) return Icons.grid_view_outlined;
   return Icons.category_outlined;
 }
@@ -186,10 +201,11 @@ class CategoryTile extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               category.name,
-              maxLines: 1,
+              maxLines: 2,
+              textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textDark,
               ),
@@ -268,8 +284,7 @@ class SupplierCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Row(
                     children: <Widget>[
-                      const Icon(Icons.star,
-                          size: 15, color: AppColors.orange),
+                      const Icon(Icons.star, size: 15, color: AppColors.orange),
                       const SizedBox(width: 3),
                       Text(
                         '${supplier.rating} (${supplier.reviews})',
@@ -301,9 +316,8 @@ class SupplierCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: supplier.openNow
-                                ? AppColors.green
-                                : Colors.red,
+                            color:
+                                supplier.openNow ? AppColors.green : Colors.red,
                           ),
                         ),
                       ),
@@ -350,6 +364,54 @@ class ProductVisual extends StatelessWidget {
   }
 }
 
+class SmallBadge extends StatelessWidget {
+  final String label;
+  final Color bg;
+  final Color fg;
+  final IconData? icon;
+  const SmallBadge(
+      {super.key,
+      required this.label,
+      required this.bg,
+      required this.fg,
+      this.icon});
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration:
+          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+        if (icon != null) ...<Widget>[
+          Icon(icon, size: 11, color: fg),
+          const SizedBox(width: 2)
+        ],
+        Text(label,
+            style: TextStyle(
+                fontSize: 10, fontWeight: FontWeight.w800, color: fg)),
+      ]),
+    );
+  }
+}
+
+Widget productBadges(Product product) {
+  return Wrap(spacing: 4, runSpacing: 4, children: <Widget>[
+    SmallBadge(
+        label: '${product.deliveryMins} min',
+        bg: const Color(0xFFE2F5E9),
+        fg: AppColors.green,
+        icon: Icons.bolt),
+    if (product.discountPercent > 0)
+      SmallBadge(
+          label: '${product.discountPercent}% OFF',
+          bg: const Color(0xFFFFEFE0),
+          fg: AppColors.orange),
+    if (!product.inStock)
+      const SmallBadge(
+          label: 'Out of Stock', bg: Color(0xFFFBE7E7), fg: Colors.red),
+  ]);
+}
+
 class ProductCard extends StatelessWidget {
   final Product product;
   final VoidCallback onTap;
@@ -376,8 +438,21 @@ class ProductCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            ProductVisual(product: product, height: 64),
-            const SizedBox(height: 10),
+            Stack(children: <Widget>[
+              Opacity(
+                  opacity: product.inStock ? 1 : 0.45,
+                  child: ProductVisual(product: product, height: 64)),
+              if (!product.inStock)
+                const Positioned.fill(
+                    child: Center(
+                        child: SmallBadge(
+                            label: 'Out of Stock',
+                            bg: Colors.red,
+                            fg: Colors.white))),
+            ]),
+            const SizedBox(height: 8),
+            productBadges(product),
+            const SizedBox(height: 8),
             Text(
               product.name,
               maxLines: 1,
@@ -398,13 +473,20 @@ class ProductCard extends StatelessWidget {
             Row(
               children: <Widget>[
                 Expanded(
-                  child: Text(
-                    '${money(product.price)} / ${product.unit}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.navy,
-                    ),
-                  ),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text('${money(product.price)} / ${product.unit}',
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.navy)),
+                        if (product.mrp > product.price)
+                          Text(money(product.mrp),
+                              style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.textGrey,
+                                  decoration: TextDecoration.lineThrough)),
+                      ]),
                 ),
                 SizedBox(
                   height: 34,
@@ -417,7 +499,8 @@ class ProductCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    child: Text(product.inStock ? 'Add +' : 'Out'),
+                    child: Text(product.inStock ? 'Add +' : 'Out of Stock',
+                        style: const TextStyle(fontSize: 11)),
                   ),
                 ),
               ],
@@ -480,13 +563,22 @@ class ProductRow extends StatelessWidget {
                         fontSize: 12, color: AppColors.textGrey),
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    '${money(product.price)} / ${product.unit}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.navy,
-                    ),
-                  ),
+                  productBadges(product),
+                  const SizedBox(height: 6),
+                  Row(children: <Widget>[
+                    Text('${money(product.price)} / ${product.unit}',
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.navy)),
+                    if (product.mrp > product.price) ...<Widget>[
+                      const SizedBox(width: 8),
+                      Text(money(product.mrp),
+                          style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textGrey,
+                              decoration: TextDecoration.lineThrough)),
+                    ],
+                  ]),
                 ],
               ),
             ),

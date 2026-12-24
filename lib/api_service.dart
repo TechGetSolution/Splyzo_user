@@ -25,8 +25,9 @@ class ApiService {
       };
 
   Uri _uri(String path, [Map<String, String>? query]) {
-    final String clean =
-        baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl;
+    final String clean = baseUrl.endsWith('/')
+        ? baseUrl.substring(0, baseUrl.length - 1)
+        : baseUrl;
     return Uri.parse('$clean$path').replace(queryParameters: query);
   }
 
@@ -115,10 +116,8 @@ class ApiService {
   }) async {
     final Map<String, String> q = <String, String>{
       if (search != null && search.isNotEmpty) 'search': search,
-      if (categoryId != null && categoryId.isNotEmpty)
-        'categoryId': categoryId,
-      if (supplierId != null && supplierId.isNotEmpty)
-        'supplierId': supplierId,
+      if (categoryId != null && categoryId.isNotEmpty) 'categoryId': categoryId,
+      if (supplierId != null && supplierId.isNotEmpty) 'supplierId': supplierId,
       if (inStock == true) 'inStock': 'true',
     };
     final http.Response res = await http
@@ -133,6 +132,11 @@ class ApiService {
     required String contactName,
     required String contactPhone,
     required String paymentMethod,
+    String deliveryOption = 'STANDARD',
+    String? couponCode,
+    double discount = 0,
+    double deliveryCharge = 0,
+    String? scheduledAt,
   }) async {
     final http.Response res = await http
         .post(
@@ -149,6 +153,12 @@ class ApiService {
             'contactName': contactName,
             'contactPhone': contactPhone,
             'paymentMethod': paymentMethod,
+            'deliveryOption': deliveryOption,
+            if (couponCode != null && couponCode.isNotEmpty)
+              'couponCode': couponCode,
+            'discount': discount,
+            'deliveryCharge': deliveryCharge,
+            if (scheduledAt != null) 'scheduledAt': scheduledAt,
           }),
         )
         .timeout(const Duration(seconds: 8));
@@ -164,6 +174,14 @@ class ApiService {
         .get(_uri('/orders'), headers: _headers)
         .timeout(const Duration(seconds: 5));
     return _asList(_decode(res)).map(OrderModel.fromJson).toList();
+  }
+
+  Future<void> createServiceBooking(Map<String, dynamic> payload) async {
+    final http.Response res = await http
+        .post(_uri('/services/bookings'),
+            headers: _headers, body: jsonEncode(payload))
+        .timeout(const Duration(seconds: 5));
+    _decode(res);
   }
 
   Future<void> createQuote(Map<String, dynamic> payload) async {

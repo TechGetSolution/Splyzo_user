@@ -5,6 +5,28 @@ signup, home, categories, nearby suppliers, supplier detail, search + filter,
 product detail, cart, checkout, order placed, my orders, track order,
 profile aur bulk quote form. Full responsive (phone + tablet).
 
+## Naye features
+- Home: **30 minute delivery** banner, **No Minimum Quantity** badge,
+  Best Sellers, Trending Products, **Limited Sale** (live countdown timer),
+  Offers section.
+- **18 categories** (cement, bricks, steel, sand, paint, electrical,
+  plumbing, tiles, plywood, false ceiling, adhesive, lights, hardware,
+  sanitary, waterproofing, tools, tile chemical, home appliances) aur
+  har category mein demo products.
+- **Quantity Calculator**: Cement (area se bags), Bricks (wall area se
+  pieces), Paint (area se litre/bucket), Tiles (area + tile size se
+  pieces/boxes). Result se seedha Add to Cart.
+- **Expert Services**: plumber, electrician, painter, mason (raj mistri),
+  carpenter, tile mistri - visit charge/day rate, date + time slot +
+  address ke saath booking, booking confirm aur meri bookings list.
+  Backend ho to `POST /services/bookings` try hota hai, warna demo save.
+- Product card par **30 min delivery badge**, **discount % badge**,
+  MRP strikethrough aur **Out of Stock** state (add band).
+- Checkout: delivery option **Express 30 min (Rs 99) / Standard (Rs 49) /
+  Scheduled (date-time choose karo)**, no minimum quantity note.
+- **Demo coupon: `SPLYZO10`** - checkout par 10% off, max Rs 500 discount.
+- My Orders mein **Reorder** button - purane items cart mein wapas.
+
 Design: Navy `#0B2E5F`, Orange `#FF7A00`, white cards, rounded corners,
 bottom nav: Home / Categories / Cart / Orders / Profile.
 

@@ -187,8 +187,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             color: AppColors.lightBlue,
                             borderRadius: BorderRadius.circular(48),
                           ),
-                          child: Icon(page.icon,
-                              size: 84, color: AppColors.navy),
+                          child:
+                              Icon(page.icon, size: 84, color: AppColors.navy),
                         ),
                         const SizedBox(height: 36),
                         Text(
@@ -224,9 +224,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     width: _index == i ? 26 : 8,
                     height: 8,
                     decoration: BoxDecoration(
-                      color: _index == i
-                          ? AppColors.orange
-                          : AppColors.border,
+                      color: _index == i ? AppColors.orange : AppColors.border,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   );
@@ -509,8 +507,7 @@ class SignupScreen extends StatefulWidget {
 class _SignupScreenState extends State<SignupScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _name = TextEditingController();
-  final TextEditingController _site =
-      TextEditingController(text: 'Lal Bazar');
+  final TextEditingController _site = TextEditingController(text: 'Lal Bazar');
   final TextEditingController _address = TextEditingController();
 
   @override
@@ -572,10 +569,9 @@ class _SignupScreenState extends State<SignupScreen> {
                       hintText: 'Example: Mohd',
                       prefixIcon: Icon(Icons.person_outline),
                     ),
-                    validator: (String? v) =>
-                        (v == null || v.trim().isEmpty)
-                            ? 'Naam zaroori hai'
-                            : null,
+                    validator: (String? v) => (v == null || v.trim().isEmpty)
+                        ? 'Naam zaroori hai'
+                        : null,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
@@ -585,10 +581,9 @@ class _SignupScreenState extends State<SignupScreen> {
                       hintText: 'Lal Bazar',
                       prefixIcon: Icon(Icons.location_on_outlined),
                     ),
-                    validator: (String? v) =>
-                        (v == null || v.trim().isEmpty)
-                            ? 'Delivery site zaroori hai'
-                            : null,
+                    validator: (String? v) => (v == null || v.trim().isEmpty)
+                        ? 'Delivery site zaroori hai'
+                        : null,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
@@ -608,8 +603,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       onPressed: () {
                         Navigator.of(context).pushAndRemoveUntil(
                           MaterialPageRoute<void>(
-                            builder: (_) =>
-                                MainShell(state: widget.state),
+                            builder: (_) => MainShell(state: widget.state),
                           ),
                           (Route<dynamic> r) => false,
                         );

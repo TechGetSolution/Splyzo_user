@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_state.dart';
 import 'models.dart';
+import 'screens_features.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -138,13 +139,13 @@ class CartScreen extends StatelessWidget {
                         ),
                         child: Column(
                           children: <Widget>[
-                            _priceRow('Item subtotal',
-                                money(state.cartSubtotal)),
+                            _priceRow(
+                                'Item subtotal', money(state.cartSubtotal)),
                             const SizedBox(height: 10),
                             _priceRow('Delivery charge', 'Calculated later'),
                             const Divider(height: 28),
-                            _priceRow('Estimated total',
-                                money(state.cartSubtotal),
+                            _priceRow(
+                                'Estimated total', money(state.cartSubtotal),
                                 bold: true),
                           ],
                         ),
@@ -251,6 +252,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   late final TextEditingController _phone;
   String _payment = 'UPI / Online Payment';
   bool _placing = false;
+  String _deliveryOption = 'EXPRESS';
+  DateTime? _scheduledAt;
+  final TextEditingController _coupon = TextEditingController();
+  bool _couponApplied = false;
+  String? _couponMessage;
+
+  double get _deliveryCharge => _deliveryOption == 'EXPRESS' ? 99 : 49;
+  double get _discount {
+    if (!_couponApplied) return 0;
+    final double d = widget.state.cartSubtotal * 0.10;
+    return d > 500 ? 500 : d;
+  }
+
+  double get _grandTotal =>
+      widget.state.cartSubtotal - _discount + _deliveryCharge;
 
   @override
   void initState() {
@@ -269,6 +285,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     _address.dispose();
     _name.dispose();
     _phone.dispose();
+    _coupon.dispose();
     super.dispose();
   }
 
@@ -281,6 +298,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       contactName: _name.text.trim(),
       contactPhone: _phone.text.trim(),
       paymentMethod: _payment,
+      deliveryOption: _deliveryOption,
+      couponCode: _couponApplied ? 'SPLYZO10' : null,
+      discount: _discount,
+      deliveryCharge: _deliveryCharge,
+      scheduledAt: _scheduledAt?.toIso8601String(),
     );
     if (!mounted) return;
     setState(() => _placing = false);
@@ -289,6 +311,37 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         builder: (_) => OrderPlacedScreen(state: widget.state, order: order),
       ),
     );
+  }
+
+  void _applyCoupon() {
+    final String code = _coupon.text.trim().toUpperCase();
+    setState(() {
+      if (code == 'SPLYZO10') {
+        _couponApplied = true;
+        _couponMessage = 'Coupon lag gaya! 10% off milega (max Rs 500).';
+      } else {
+        _couponApplied = false;
+        _couponMessage =
+            'Ye coupon sahi nahi hai. Demo coupon SPLYZO10 try karo.';
+      }
+    });
+  }
+
+  Future<void> _pickSchedule() async {
+    final DateTime? date = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now().add(const Duration(days: 1)),
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 30)),
+    );
+    if (date == null || !mounted) return;
+    final TimeOfDay? time = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 10, minute: 0),
+    );
+    if (time == null) return;
+    setState(() => _scheduledAt =
+        DateTime(date.year, date.month, date.day, time.hour, time.minute));
   }
 
   @override
@@ -330,9 +383,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   labelText: 'Receiver name *',
                   prefixIcon: Icon(Icons.person_outline),
                 ),
-                validator: (String? v) => (v == null || v.trim().isEmpty)
-                    ? 'Naam zaroori hai'
-                    : null,
+                validator: (String? v) =>
+                    (v == null || v.trim().isEmpty) ? 'Naam zaroori hai' : null,
               ),
               const SizedBox(height: 14),
               TextFormField(
@@ -345,11 +397,113 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   prefixIcon: Icon(Icons.phone_android_outlined),
                   counterText: '',
                 ),
-                validator: (String? v) =>
-                    (v == null || v.trim().length != 10)
-                        ? 'Sahi 10-digit number daalo'
-                        : null,
+                validator: (String? v) => (v == null || v.trim().length != 10)
+                    ? 'Sahi 10-digit number daalo'
+                    : null,
               ),
+              const SectionTitle(title: 'Delivery option'),
+              const Padding(
+                padding: EdgeInsets.only(bottom: 10),
+                child: Row(children: <Widget>[
+                  Icon(Icons.check_circle_outline,
+                      size: 17, color: AppColors.green),
+                  SizedBox(width: 6),
+                  Expanded(
+                      child: Text(
+                          'No minimum quantity - chhota order bhi chalega',
+                          style: TextStyle(
+                              color: AppColors.green,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13))),
+                ]),
+              ),
+              ...<List<String>>[
+                <String>['EXPRESS', 'Express - 30 minute delivery', 'Rs 99'],
+                <String>['STANDARD', 'Standard - aaj shaam tak', 'Rs 49'],
+                <String>[
+                  'SCHEDULED',
+                  'Scheduled - apni date/time par',
+                  'Rs 49'
+                ],
+              ].map((List<String> opt) {
+                final bool selected = _deliveryOption == opt[0];
+                return InkWell(
+                  onTap: () => setState(() => _deliveryOption = opt[0]),
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                            color:
+                                selected ? AppColors.orange : AppColors.border,
+                            width: selected ? 1.8 : 1)),
+                    child: Row(children: <Widget>[
+                      Icon(
+                          selected
+                              ? Icons.radio_button_checked
+                              : Icons.radio_button_unchecked,
+                          color:
+                              selected ? AppColors.orange : AppColors.textGrey),
+                      const SizedBox(width: 12),
+                      Expanded(
+                          child: Text(opt[1],
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textDark))),
+                      Text(opt[2],
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.navy)),
+                    ]),
+                  ),
+                );
+              }),
+              if (_deliveryOption == 'SCHEDULED')
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: OutlinedButton.icon(
+                    onPressed: _pickSchedule,
+                    icon: const Icon(Icons.calendar_month_outlined),
+                    label: Text(_scheduledAt == null
+                        ? 'Date aur time choose karo'
+                        : 'Scheduled: ${_scheduledAt!.day}/${_scheduledAt!.month}/${_scheduledAt!.year} ${_scheduledAt!.hour}:${_scheduledAt!.minute.toString().padLeft(2, '0')}'),
+                  ),
+                ),
+              const SectionTitle(title: 'Coupon code'),
+              Row(children: <Widget>[
+                Expanded(
+                  child: TextField(
+                    controller: _coupon,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: const InputDecoration(
+                      hintText: 'Coupon code daalo (demo: SPLYZO10)',
+                      prefixIcon: Icon(Icons.local_offer_outlined),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                SizedBox(
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: _applyCoupon,
+                    style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(96, 52)),
+                    child: const Text('Apply'),
+                  ),
+                ),
+              ]),
+              if (_couponMessage != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(_couponMessage!,
+                      style: TextStyle(
+                          color: _couponApplied ? AppColors.green : Colors.red,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13)),
+                ),
               const SectionTitle(title: 'Payment method'),
               ...<String>[
                 'UPI / Online Payment',
@@ -367,9 +521,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: selected
-                            ? AppColors.orange
-                            : AppColors.border,
+                        color: selected ? AppColors.orange : AppColors.border,
                         width: selected ? 1.8 : 1,
                       ),
                     ),
@@ -379,9 +531,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           selected
                               ? Icons.radio_button_checked
                               : Icons.radio_button_unchecked,
-                          color: selected
-                              ? AppColors.orange
-                              : AppColors.textGrey,
+                          color:
+                              selected ? AppColors.orange : AppColors.textGrey,
                         ),
                         const SizedBox(width: 12),
                         Text(
@@ -421,22 +572,37 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       ],
                     ),
                     const SizedBox(height: 10),
-                    const Row(
+                    if (_discount > 0) ...<Widget>[
+                      Row(children: <Widget>[
+                        const Expanded(
+                            child: Text('Coupon discount (SPLYZO10)',
+                                style: TextStyle(color: AppColors.green))),
+                        Text('- ${money(_discount)}',
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.green)),
+                      ]),
+                      const SizedBox(height: 10),
+                    ],
+                    Row(
                       children: <Widget>[
-                        Expanded(child: Text('Delivery')),
-                        Text('At confirmation',
-                            style: TextStyle(fontWeight: FontWeight.w700)),
+                        Expanded(
+                            child: Text(
+                                'Delivery (${_deliveryOption == 'EXPRESS' ? 'Express 30 min' : _deliveryOption == 'SCHEDULED' ? 'Scheduled' : 'Standard'})')),
+                        Text(money(_deliveryCharge),
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w700)),
                       ],
                     ),
                     const Divider(height: 28),
                     Row(
                       children: <Widget>[
                         const Expanded(
-                          child: Text('Subtotal',
+                          child: Text('Total dena hai',
                               style: TextStyle(
                                   fontSize: 16, fontWeight: FontWeight.w900)),
                         ),
-                        Text(money(state.cartSubtotal),
+                        Text(money(_grandTotal),
                             style: const TextStyle(
                                 fontSize: 16, fontWeight: FontWeight.w900)),
                       ],
@@ -490,8 +656,8 @@ class OrderPlacedScreen extends StatelessWidget {
                   color: Color(0xFFE2F5E9),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.check,
-                    size: 58, color: AppColors.green),
+                child:
+                    const Icon(Icons.check, size: 58, color: AppColors.green),
               ),
             ),
             const SizedBox(height: 24),
@@ -555,8 +721,8 @@ class OrderPlacedScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             OutlinedButton(
-              onPressed: () =>
-                  Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst),
+              onPressed: () => Navigator.of(context)
+                  .popUntil((Route<dynamic> r) => r.isFirst),
               child: const Text('Continue Shopping'),
             ),
           ],
@@ -569,8 +735,8 @@ class OrderPlacedScreen extends StatelessWidget {
     return Row(
       children: <Widget>[
         Expanded(
-            child: Text(label,
-                style: const TextStyle(color: AppColors.textGrey))),
+            child:
+                Text(label, style: const TextStyle(color: AppColors.textGrey))),
         Text(value,
             style: const TextStyle(
                 fontWeight: FontWeight.w800, color: AppColors.textDark)),
@@ -686,8 +852,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                     color: AppColors.lightBlue,
                                     borderRadius: BorderRadius.circular(12),
                                   ),
-                                  child: const Icon(
-                                      Icons.inventory_2_outlined,
+                                  child: const Icon(Icons.inventory_2_outlined,
                                       color: AppColors.navy),
                                 ),
                                 const SizedBox(width: 12),
@@ -731,6 +896,26 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                         color: AppColors.textGrey),
                                   ),
                                 ),
+                                OutlinedButton.icon(
+                                  onPressed: () {
+                                    final int added =
+                                        widget.state.reorder(order);
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                          content: Text(added > 0
+                                              ? '$added item(s) cart mein wapas add ho gaye'
+                                              : 'Ye items abhi stock mein nahi hain')),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.replay, size: 16),
+                                  label: const Text('Reorder'),
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size(0, 36),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
                                 Text(
                                   order.isActive
                                       ? 'Track order →'
@@ -844,11 +1029,11 @@ class TrackOrderScreen extends StatelessWidget {
               ),
               child: Column(
                 children: List<Widget>.generate(steps.length, (int i) {
-                  final bool done = i <= _currentStep &&
-                      order.status != 'CANCELLED';
+                  final bool done =
+                      i <= _currentStep && order.status != 'CANCELLED';
                   return Padding(
-                    padding: EdgeInsets.only(
-                        bottom: i == steps.length - 1 ? 0 : 22),
+                    padding:
+                        EdgeInsets.only(bottom: i == steps.length - 1 ? 0 : 22),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
@@ -861,9 +1046,7 @@ class TrackOrderScreen extends StatelessWidget {
                                 ? const Color(0xFFE2F5E9)
                                 : AppColors.background,
                             border: Border.all(
-                              color: done
-                                  ? AppColors.green
-                                  : AppColors.border,
+                              color: done ? AppColors.green : AppColors.border,
                             ),
                           ),
                           child: done
@@ -894,8 +1077,7 @@ class TrackOrderScreen extends StatelessWidget {
                               Text(
                                 steps[i][1],
                                 style: const TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.textGrey),
+                                    fontSize: 12, color: AppColors.textGrey),
                               ),
                             ],
                           ),
@@ -940,8 +1122,7 @@ class TrackOrderScreen extends StatelessWidget {
               onPressed: () {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                      content:
-                          Text('Support jald hi aapse sampark karega')),
+                      content: Text('Support jald hi aapse sampark karega')),
                 );
               },
               child: const Text('Contact Support'),
@@ -1044,6 +1225,24 @@ class ProfileScreen extends StatelessWidget {
                         () => _editProfile(context)),
                   ],
                 ),
+                const SizedBox(height: 12),
+                Row(
+                  children: <Widget>[
+                    _quickCard(context, Icons.calculate_outlined, 'Calculator',
+                        () {
+                      Navigator.of(context).push(MaterialPageRoute<void>(
+                          builder: (_) =>
+                              QuantityCalculatorScreen(state: state)));
+                    }),
+                    const SizedBox(width: 12),
+                    _quickCard(
+                        context, Icons.handyman_outlined, 'Expert Services',
+                        () {
+                      Navigator.of(context).push(MaterialPageRoute<void>(
+                          builder: (_) => ExpertServicesScreen(state: state)));
+                    }),
+                  ],
+                ),
                 const SizedBox(height: 22),
                 const Text('ACCOUNT',
                     style: TextStyle(
@@ -1116,7 +1315,9 @@ class ProfileScreen extends StatelessWidget {
                   Icons.settings_outlined,
                   'Settings',
                   'Preferences and security',
-                  () => _infoDialog(context, 'Settings',
+                  () => _infoDialog(
+                      context,
+                      'Settings',
                       state.usingDemoData
                           ? 'App abhi demo data par chal rahi hai. Backend connect hone par live data aayega.'
                           : 'App live backend se connected hai.'),
@@ -1125,8 +1326,8 @@ class ProfileScreen extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: onLogout,
                   icon: const Icon(Icons.logout, color: Colors.red),
-                  label: const Text('Logout',
-                      style: TextStyle(color: Colors.red)),
+                  label:
+                      const Text('Logout', style: TextStyle(color: Colors.red)),
                 ),
               ],
             ),
@@ -1136,8 +1337,8 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _quickCard(BuildContext context, IconData icon, String label,
-      VoidCallback onTap) {
+  Widget _quickCard(
+      BuildContext context, IconData icon, String label, VoidCallback onTap) {
     return Expanded(
       child: InkWell(
         onTap: onTap,
@@ -1208,8 +1409,7 @@ class ProfileScreen extends StatelessWidget {
   Future<void> _editProfile(BuildContext context) async {
     final TextEditingController name =
         TextEditingController(text: state.userName);
-    final TextEditingController site =
-        TextEditingController(text: state.site);
+    final TextEditingController site = TextEditingController(text: state.site);
     final bool? saved = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
@@ -1224,8 +1424,7 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: 14),
             TextField(
               controller: site,
-              decoration:
-                  const InputDecoration(labelText: 'Delivery site'),
+              decoration: const InputDecoration(labelText: 'Delivery site'),
             ),
           ],
         ),
@@ -1236,8 +1435,7 @@ class ProfileScreen extends StatelessWidget {
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            style:
-                ElevatedButton.styleFrom(minimumSize: const Size(90, 44)),
+            style: ElevatedButton.styleFrom(minimumSize: const Size(90, 44)),
             child: const Text('Save'),
           ),
         ],
@@ -1248,8 +1446,7 @@ class ProfileScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _infoDialog(
-      BuildContext context, String title, String message) {
+  Future<void> _infoDialog(BuildContext context, String title, String message) {
     return showDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
@@ -1258,8 +1455,7 @@ class ProfileScreen extends StatelessWidget {
         actions: <Widget>[
           ElevatedButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            style:
-                ElevatedButton.styleFrom(minimumSize: const Size(90, 44)),
+            style: ElevatedButton.styleFrom(minimumSize: const Size(90, 44)),
             child: const Text('Theek hai'),
           ),
         ],
@@ -1331,8 +1527,7 @@ class _BulkQuoteScreenState extends State<BulkQuoteScreen> {
     await showDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        icon: const Icon(Icons.check_circle,
-            color: AppColors.green, size: 48),
+        icon: const Icon(Icons.check_circle, color: AppColors.green, size: 48),
         title: const Text('Quote request bhej di gayi'),
         content: const Text(
           'Local suppliers aapki requirement dekh kar price aur availability ke saath reply karenge.',
@@ -1340,8 +1535,7 @@ class _BulkQuoteScreenState extends State<BulkQuoteScreen> {
         actions: <Widget>[
           ElevatedButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            style:
-                ElevatedButton.styleFrom(minimumSize: const Size(90, 44)),
+            style: ElevatedButton.styleFrom(minimumSize: const Size(90, 44)),
             child: const Text('Theek hai'),
           ),
         ],
@@ -1398,8 +1592,7 @@ class _BulkQuoteScreenState extends State<BulkQuoteScreen> {
               const SectionTitle(title: 'Project requirements'),
               const Text('Material category *',
                   style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textDark)),
+                      fontWeight: FontWeight.w700, color: AppColors.textDark)),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
@@ -1410,9 +1603,8 @@ class _BulkQuoteScreenState extends State<BulkQuoteScreen> {
                     selected: _category == c.name,
                     onSelected: (_) => setState(() => _category = c.name),
                     labelStyle: TextStyle(
-                      color: _category == c.name
-                          ? Colors.white
-                          : AppColors.navy,
+                      color:
+                          _category == c.name ? Colors.white : AppColors.navy,
                       fontWeight: FontWeight.w700,
                     ),
                   );
@@ -1446,8 +1638,8 @@ class _BulkQuoteScreenState extends State<BulkQuoteScreen> {
                 onTap: _pickDate,
                 borderRadius: BorderRadius.circular(14),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 16, vertical: 16),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                   decoration: BoxDecoration(
                     color: AppColors.lightBlue.withValues(alpha: 0.65),
                     borderRadius: BorderRadius.circular(14),

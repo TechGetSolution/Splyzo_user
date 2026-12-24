@@ -126,8 +126,7 @@ class _MainShellState extends State<MainShell> {
                 destinations: <NavigationDestination>[
                   const NavigationDestination(
                     icon: Icon(Icons.home_outlined),
-                    selectedIcon:
-                        Icon(Icons.home, color: AppColors.orange),
+                    selectedIcon: Icon(Icons.home, color: AppColors.orange),
                     label: 'Home',
                   ),
                   const NavigationDestination(
@@ -152,14 +151,13 @@ class _MainShellState extends State<MainShell> {
                   ),
                   const NavigationDestination(
                     icon: Icon(Icons.receipt_long_outlined),
-                    selectedIcon: Icon(Icons.receipt_long,
-                        color: AppColors.orange),
+                    selectedIcon:
+                        Icon(Icons.receipt_long, color: AppColors.orange),
                     label: 'Orders',
                   ),
                   const NavigationDestination(
                     icon: Icon(Icons.person_outline),
-                    selectedIcon:
-                        Icon(Icons.person, color: AppColors.orange),
+                    selectedIcon: Icon(Icons.person, color: AppColors.orange),
                     label: 'Profile',
                   ),
                 ],
