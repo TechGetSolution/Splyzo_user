@@ -54,6 +54,11 @@ class Supplier {
   final bool verified;
   final String area;
   final String about;
+  final String imageUrl;
+  final int deliveryMins;
+  final List<String> categories;
+  final String timing;
+  final String phone;
 
   const Supplier({
     required this.id,
@@ -65,7 +70,15 @@ class Supplier {
     required this.verified,
     required this.area,
     required this.about,
+    this.imageUrl = '',
+    this.deliveryMins = 30,
+    this.categories = const <String>[],
+    this.timing = 'Subah 8 baje - Raat 10 baje',
+    this.phone = '',
   });
+
+  String get distanceLabel =>
+      distanceKm < 1 ? '${(distanceKm * 1000).round()} m' : '$distanceKm km';
 
   factory Supplier.fromJson(Map<String, dynamic> j) => Supplier(
         id: (j['id'] ?? j['_id'] ?? '').toString(),
@@ -80,6 +93,44 @@ class Supplier {
                 j['description'] ??
                 'Verified building material supplier.')
             .toString(),
+        imageUrl: (j['imageUrl'] ?? j['image'] ?? '').toString(),
+        deliveryMins: _toInt(j['deliveryMins'] ?? j['deliveryMinutes'], 30),
+        categories: j['categories'] is List
+            ? (j['categories'] as List)
+                .map((dynamic e) => e.toString())
+                .toList()
+            : const <String>[],
+        timing: (j['timing'] ?? j['openHours'] ?? 'Subah 8 baje - Raat 10 baje')
+            .toString(),
+        phone: (j['phone'] ?? '').toString(),
+      );
+}
+
+/// Product ka pack-size / variant (jaise 25kg, 50kg ya 1L, 4L, 20L).
+class ProductVariant {
+  final String id;
+  final String label;
+  final double price;
+  final double mrp;
+  final String unit;
+  const ProductVariant({
+    required this.id,
+    required this.label,
+    required this.price,
+    this.mrp = 0,
+    this.unit = '',
+  });
+
+  int get discountPercent =>
+      mrp > price && mrp > 0 ? (((mrp - price) / mrp) * 100).round() : 0;
+
+  factory ProductVariant.fromJson(Map<String, dynamic> j) => ProductVariant(
+        id: (j['id'] ?? j['_id'] ?? j['label'] ?? '').toString(),
+        label: (j['label'] ?? j['name'] ?? 'Pack').toString(),
+        price:
+            _toDouble(j['effectivePrice'] ?? j['discountPrice'] ?? j['price']),
+        mrp: _toDouble(j['mrp'] ?? j['compareAtPrice']),
+        unit: (j['unit'] ?? '').toString(),
       );
 }
 
@@ -102,6 +153,9 @@ class Product {
   final String imageUrl;
   final String subcategoryId;
   final String subcategoryName;
+  final String brand;
+  final List<ProductVariant> variants;
+  final double supplierDistanceKm;
 
   const Product({
     required this.id,
@@ -122,10 +176,22 @@ class Product {
     this.imageUrl = '',
     this.subcategoryId = '',
     this.subcategoryName = '',
+    this.brand = '',
+    this.variants = const <ProductVariant>[],
+    this.supplierDistanceKm = 0,
   });
 
-  Product copyWith(
-      {String? imageUrl, String? subcategoryId, String? subcategoryName}) {
+  bool get hasVariants => variants.length > 1;
+  String get displayBrand => brand.isNotEmpty ? brand : supplierName;
+
+  Product copyWith({
+    String? imageUrl,
+    String? subcategoryId,
+    String? subcategoryName,
+    String? brand,
+    List<ProductVariant>? variants,
+    double? supplierDistanceKm,
+  }) {
     return Product(
       id: id,
       name: name,
@@ -145,6 +211,9 @@ class Product {
       imageUrl: imageUrl ?? this.imageUrl,
       subcategoryId: subcategoryId ?? this.subcategoryId,
       subcategoryName: subcategoryName ?? this.subcategoryName,
+      brand: brand ?? this.brand,
+      variants: variants ?? this.variants,
+      supplierDistanceKm: supplierDistanceKm ?? this.supplierDistanceKm,
     );
   }
 
@@ -179,14 +248,30 @@ class Product {
                 j['subcategory'] ??
                 '')
             .toString(),
+        brand: (j['brand'] ?? j['brandName'] ?? '').toString(),
+        supplierDistanceKm:
+            _toDouble(j['supplierDistanceKm'] ?? j['distanceKm']),
+        variants: j['variants'] is List
+            ? (j['variants'] as List)
+                .whereType<Map>()
+                .map((Map e) =>
+                    ProductVariant.fromJson(Map<String, dynamic>.from(e)))
+                .toList()
+            : const <ProductVariant>[],
       );
 }
 
 class CartItem {
   final Product product;
   final int quantity;
-  const CartItem({required this.product, required this.quantity});
-  double get total => product.price * quantity;
+  final ProductVariant? variant;
+  const CartItem({required this.product, required this.quantity, this.variant});
+  double get unitPrice => variant?.price ?? product.price;
+  String get unitLabel => (variant != null && variant!.unit.isNotEmpty)
+      ? variant!.unit
+      : product.unit;
+  String get variantLabel => variant?.label ?? '';
+  double get total => unitPrice * quantity;
 }
 
 class OrderModel {

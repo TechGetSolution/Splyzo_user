@@ -5,6 +5,68 @@ signup, home, categories, nearby suppliers, supplier detail, search + filter,
 product detail, cart, checkout, order placed, my orders, track order,
 profile aur bulk quote form. Full responsive (phone + tablet).
 
+## Advance UI (latest)
+- **Nearby Suppliers (sabse aage)**: home ke upar wale hisse mein
+  "Nearby Suppliers" section - aas-paas ki dukaanen horizontal scroll
+  mein, real shop photo, naam, distance (km/m), rating, Open/Closed,
+  delivery time aur categories ke saath, sabse nazdeek pehle, "See
+  All" ke saath. Demo mein 8 suppliers hain alag-alag
+  distance/rating/category ke.
+- **Nearby Suppliers screen**: upar map view (user beech mein,
+  suppliers ke pins distance label ke saath, pin tap par supplier
+  khulta hai), List/Map toggle, filter chips All / Open Now / Top
+  Rated / Fastest + category filter, neeche list distance se sort.
+  Real map launch par Google Maps key se judega (code mein comment hai).
+- **Supplier detail**: badi photo, rating, distance, timing, delivery
+  time, category chips, Call aur Directions button, uske products
+  ADD/stepper ke saath.
+- **Product card par supplier**: har card par supplier ka naam +
+  distance dikhta hai, taaki pata chale material kahan se aa raha hai.
+- **Home header**: "Deliver to" + address dropdown (tap par saved
+  addresses ki sheet, naya address add bhi hota hai), right mein
+  availability pill - store open (subah 8 - raat 10) ho to
+  "30 min delivery", band ho to "Not Available" + band hone ka banner
+  ("Store is closed. We'll open at 8:00 AM."). Search bar mein mic icon.
+- **Popular Categories**: home par 4-column grid, real photos ke saath.
+- **Bottom nav**: Home / Category / Help / Profile. Help screen mein
+  call, WhatsApp, email, FAQ aur order help hai. Cart floating pill se
+  aur Orders home/profile/help se khulta hai.
+- **Floating View Cart pill**: har shopping screen par (home, category,
+  search, product, supplier, help) cart items ki chhoti photo
+  thumbnails (3 tak overlap) + "View Cart" + "X Items", slide-in
+  animation ke saath. Cart khaali ho to gayab.
+- **Category screen**: header mein category naam + "Select product to
+  add" + search icon, left rail mein selected subcategory par orange
+  side bar. Grid ke neeche "Didn't find what you were looking for?
+  Suggest a product" card - form (naam, category, photo note) submit
+  par thank-you; backend ho to `POST /products/suggest` try hota hai.
+- **Product card (naya style)**: white card, badi real photo, ADD
+  button photo ke bottom-right par overlap, brand naam chhota grey,
+  product naam bold, price bold. Jin products ke pack-size variants
+  hain (demo mein 20 products, jaise 25kg/50kg, 1L/4L/20L) unpar ADD
+  ke neeche "2 options" subtext; tap par bottom sheet se variant
+  choose karo, wahi variant cart mein alag line bankar jata hai.
+  Product detail par bhi variant selector hai.
+- **Bulk stepper**: add hone ke baad "<< - qty + >>" pill (animation
+  ke saath), `<<` `>>` se quantity 10-10, `-` `+` se 1-1 badhti hai -
+  bricks/cement jaise bulk material ke liye.
+- **Cart**: item photo, variant chip, price, "- qty +" pill stepper,
+  Price Details aur Instant Delivery badge.
+- **Track Order (live map)**: map par drawn route (sadkein, blocks,
+  park), truck icon animation ke saath route par aage badhta hai
+  (demo simulation, order status ke hisaab se position), supplier aur
+  ghar ke pin, "Arriving in X mins" pill ETA countdown + progress
+  line ke saath, delivery partner card call button ke saath, order
+  items (variant chip ke saath) aur Price Details. Real GPS launch
+  par Google Maps key se judega - code mein uski saaf jagah/comment
+  hai (`lib/screens_order.dart` mein Track Order section).
+- **Checkout payment modes**: Cash on Delivery (COD), UPI, Card, Bank
+  Transfer radio list + "Proceed to Pay" + secure note. Coupon aur
+  Express/Standard/Scheduled delivery options pehle jaise hi hain.
+- **Polish**: shimmer loading (data load hote time + image loading),
+  sundar empty states, ADD se stepper aur cart pill ki smooth
+  animations.
+
 ## Naye features
 - **Category screen (quick-commerce style)**: upar search bar
   ("Cement search karo..." jaisa category-wise placeholder) + filter icon
@@ -51,7 +113,7 @@ profile aur bulk quote form. Full responsive (phone + tablet).
 - My Orders mein **Reorder** button - purane items cart mein wapas.
 
 Design: Navy `#0B2E5F`, Orange `#FF7A00`, white cards, rounded corners,
-bottom nav: Home / Categories / Cart / Orders / Profile.
+bottom nav: Home / Category / Help / Profile.
 
 ## Run kaise karein
 

@@ -16,7 +16,17 @@ class AppState extends ChangeNotifier {
   List<Product> products = List<Product>.from(demoProducts);
   List<OrderModel> orders = List<OrderModel>.from(demoOrders);
 
+  /// Cart key: productId ya productId::variantId (variant alag line banta hai).
   final Map<String, int> _cart = <String, int>{};
+  final Map<String, ProductVariant> _cartVariants = <String, ProductVariant>{};
+  final Map<String, ProductVariant> _lastVariant = <String, ProductVariant>{};
+  final List<Map<String, dynamic>> productSuggestions =
+      <Map<String, dynamic>>[];
+  List<String> savedAddresses = <String>[
+    'Lal Bazar',
+    'Station Road Site',
+    'Market Road Home',
+  ];
   final List<Map<String, dynamic>> quotes = <Map<String, dynamic>>[];
   final List<ServiceBooking> bookings = <ServiceBooking>[];
   int _bookingCounter = 5001;
@@ -25,10 +35,13 @@ class AppState extends ChangeNotifier {
   String phone = '';
   String site = 'Lal Bazar';
   bool usingDemoData = true;
+  bool isLoading = false;
   int _orderCounter = 10249;
 
   /// Backend se fresh data lane ki koshish. Fail ho to demo data rehta hai.
   Future<void> loadRemote() async {
+    isLoading = true;
+    notifyListeners();
     try {
       final List<Category> cats = await api.fetchCategories();
       final List<Supplier> sups = await api.fetchSuppliers();
@@ -79,6 +92,9 @@ class AppState extends ChangeNotifier {
       }
     } catch (_) {
       // Demo fallback: kuch mat karo, demo data already loaded hai.
+    } finally {
+      isLoading = false;
+      notifyListeners();
     }
   }
 
@@ -110,12 +126,17 @@ class AppState extends ChangeNotifier {
       products.where((Product p) => p.subcategoryId == subcategoryId).toList();
 
   // ---- Cart ----
+  String _cartKey(String productId, ProductVariant? variant) =>
+      variant == null ? productId : '$productId::${variant.id}';
+
   List<CartItem> get cartItems {
     final List<CartItem> items = <CartItem>[];
-    _cart.forEach((String id, int qty) {
-      final Product? p = productById(id);
+    _cart.forEach((String key, int qty) {
+      final String productId = key.split('::').first;
+      final Product? p = productById(productId);
       if (p != null && qty > 0) {
-        items.add(CartItem(product: p, quantity: qty));
+        items.add(
+            CartItem(product: p, quantity: qty, variant: _cartVariants[key]));
       }
     });
     return items;
@@ -123,28 +144,80 @@ class AppState extends ChangeNotifier {
 
   int get cartCount => _cart.values.fold<int>(0, (int sum, int q) => sum + q);
 
+  /// Cart mein kitni alag lines hain (View Cart pill ke "X Items" ke liye
+  /// total quantity hi dikhate hain, ye types ke liye hai).
+  int get cartItemTypes => cartItems.length;
+
   double get cartSubtotal =>
       cartItems.fold<double>(0, (double sum, CartItem i) => sum + i.total);
 
-  int quantityOf(String productId) => _cart[productId] ?? 0;
+  /// Product ki total quantity (saare variants milakar).
+  int quantityOf(String productId) {
+    int total = 0;
+    _cart.forEach((String key, int qty) {
+      if (key == productId || key.startsWith('$productId::')) total += qty;
+    });
+    return total;
+  }
 
-  void addToCart(Product product, [int qty = 1]) {
+  int quantityOfVariant(String productId, ProductVariant? variant) =>
+      _cart[_cartKey(productId, variant)] ?? 0;
+
+  ProductVariant? lastVariantOf(String productId) => _lastVariant[productId];
+
+  void addToCart(Product product, [int qty = 1, ProductVariant? variant]) {
     if (!product.inStock) return;
-    _cart[product.id] = quantityOf(product.id) + qty;
+    final ProductVariant? v = variant ?? _lastVariant[product.id];
+    if (v != null) _lastVariant[product.id] = v;
+    final String key = _cartKey(product.id, v);
+    if (v != null) _cartVariants[key] = v;
+    _cart[key] = (_cart[key] ?? 0) + qty;
     notifyListeners();
   }
 
-  void setQuantity(Product product, int qty) {
+  /// Quantity set karo. Variant na diya jaye to product ka last chuna
+  /// variant use hota hai, taaki card stepper sahi line badle.
+  void setQuantity(Product product, int qty, [ProductVariant? variant]) {
+    final ProductVariant? v = variant ?? _lastVariant[product.id];
+    if (v != null) _lastVariant[product.id] = v;
+    final String key = _cartKey(product.id, v);
     if (qty <= 0) {
-      _cart.remove(product.id);
+      _cart.remove(key);
+      _cartVariants.remove(key);
     } else {
-      _cart[product.id] = qty;
+      if (v != null) _cartVariants[key] = v;
+      _cart[key] = qty;
     }
     notifyListeners();
   }
 
+  void setCartItemQuantity(CartItem item, int qty) =>
+      setQuantity(item.product, qty, item.variant);
+
   void clearCart() {
     _cart.clear();
+    _cartVariants.clear();
+    notifyListeners();
+  }
+
+  // ---- Address / Suggest a product ----
+  void selectAddress(String address) {
+    final String a = address.trim();
+    if (a.isEmpty) return;
+    if (!savedAddresses.contains(a)) {
+      savedAddresses = <String>[a, ...savedAddresses];
+    }
+    site = a;
+    notifyListeners();
+  }
+
+  Future<void> suggestProduct(Map<String, dynamic> payload) async {
+    productSuggestions.add(payload);
+    try {
+      await api.suggestProduct(payload);
+    } catch (_) {
+      // Demo mode: suggestion local save ho gaya hai.
+    }
     notifyListeners();
   }
 
@@ -213,7 +286,7 @@ class AppState extends ChangeNotifier {
     if (order.items.isNotEmpty) {
       for (final CartItem item in order.items) {
         if (item.product.inStock) {
-          addToCart(item.product, item.quantity);
+          addToCart(item.product, item.quantity, item.variant);
           added++;
         }
       }

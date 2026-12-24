@@ -58,7 +58,7 @@ final List<Category> demoCategories = <Category>[
   Category(id: 'appliances', name: 'Home Appliances', imageUrl: imgCeilingFan),
 ];
 
-const List<Supplier> demoSuppliers = <Supplier>[
+final List<Supplier> demoSuppliers = <Supplier>[
   Supplier(
       id: 'sup1',
       name: 'Sharma Traders',
@@ -68,6 +68,9 @@ const List<Supplier> demoSuppliers = <Supplier>[
       openNow: true,
       verified: true,
       area: 'Lal Bazar',
+      deliveryMins: 30,
+      categories: <String>['Cement', 'Bricks', 'Steel', 'Sand'],
+      imageUrl: imgCementBags,
       about:
           'Sharma Traders 15 saal se Lal Bazar mein cement, bricks aur steel supply kar raha hai. 30 minute express delivery available hai.'),
   Supplier(
@@ -79,6 +82,14 @@ const List<Supplier> demoSuppliers = <Supplier>[
       openNow: true,
       verified: true,
       area: 'Lal Bazar',
+      deliveryMins: 35,
+      categories: <String>[
+        'Paint & Finishes',
+        'Electricals & Wires',
+        'Plumbing',
+        'Hardware & Fittings'
+      ],
+      imageUrl: imgHandle,
       about:
           'Gupta Hardware par paint, electrical, plumbing aur hardware ka poora samaan best price par milta hai.'),
   Supplier(
@@ -90,6 +101,10 @@ const List<Supplier> demoSuppliers = <Supplier>[
       openNow: false,
       verified: true,
       area: 'Station Road',
+      deliveryMins: 50,
+      categories: <String>['Sand', 'Bricks', 'Cement', 'Steel'],
+      imageUrl: imgSand,
+      timing: 'Subah 9 baje - Raat 8 baje',
       about:
           'Bulk orders ke liye special rates. Sand aur aggregate specialist.'),
   Supplier(
@@ -101,7 +116,75 @@ const List<Supplier> demoSuppliers = <Supplier>[
       openNow: true,
       verified: true,
       area: 'Market Road',
+      deliveryMins: 45,
+      categories: <String>['Tiles', 'Sanitary & Bath', 'Tile Chemical'],
+      imageUrl: imgTiles,
       about: 'Tiles, sanitary aur bathroom fittings ka bada showroom.'),
+  Supplier(
+      id: 'sup5',
+      name: 'Apex Plywood House',
+      rating: 4.8,
+      reviews: 167,
+      distanceKm: 0.8,
+      openNow: true,
+      verified: true,
+      area: 'Lal Bazar',
+      deliveryMins: 25,
+      categories: <String>[
+        'Plywood & Laminates',
+        'Adhesive & Sealants',
+        'Hardware & Fittings'
+      ],
+      imageUrl: imgPlywood,
+      about:
+          'BWP plywood, laminates aur carpentry material ka sabse bada stock, site tak same-day delivery.'),
+  Supplier(
+      id: 'sup6',
+      name: 'Bright Lights Electricals',
+      rating: 4.3,
+      reviews: 64,
+      distanceKm: 1.7,
+      openNow: true,
+      verified: true,
+      area: 'Chowk Bazaar',
+      deliveryMins: 30,
+      categories: <String>['Electricals & Wires', 'Lights', 'Home Appliances'],
+      imageUrl: imgBulb,
+      about:
+          'Wire, switch, MCB, LED lights aur fan - sab branded electrical samaan ek jagah.'),
+  Supplier(
+      id: 'sup7',
+      name: 'FlowLine Plumbing Co.',
+      rating: 4.6,
+      reviews: 89,
+      distanceKm: 2.6,
+      openNow: true,
+      verified: false,
+      area: 'Station Road',
+      deliveryMins: 40,
+      categories: <String>['Plumbing', 'Sanitary & Bath', 'Water Proofing'],
+      imageUrl: imgPipesWall,
+      about:
+          'CPVC/PVC pipes, fittings, taps aur sanitary ware ke specialist, plumber bhi book ho jata hai.'),
+  Supplier(
+      id: 'sup8',
+      name: 'Metro Tools & Paints',
+      rating: 4.2,
+      reviews: 51,
+      distanceKm: 5.2,
+      openNow: false,
+      verified: true,
+      area: 'Industrial Area',
+      deliveryMins: 60,
+      categories: <String>[
+        'Tools',
+        'Paint & Finishes',
+        'False Ceiling & Drywall'
+      ],
+      imageUrl: imgDrill,
+      timing: 'Subah 10 baje - Raat 9 baje',
+      about:
+          'Power tools, paint aur false ceiling material - contractor rates par.'),
 ];
 
 final List<Product> _baseProducts = <Product>[
@@ -980,9 +1063,140 @@ List<Product> _generatedProducts() {
   return out;
 }
 
+/// Advance UI: brand naam aur pack-size variants (2 options wala feature).
+const Map<String, String> _brandByCategory = <String, String>{
+  'cement': 'BuildPro',
+  'bricks': 'KilnFresh',
+  'steel': 'SteelMax',
+  'sand': 'RiverPure',
+  'paint': 'ColorNest',
+  'electrical': 'VoltEdge',
+  'plumbing': 'FlowFit',
+  'tiles': 'TileCraft',
+  'plywood': 'WoodCore',
+  'false-ceiling': 'CeilPro',
+  'adhesive': 'BondX',
+  'lights': 'LumaLite',
+  'hardware': 'GripPro',
+  'sanitary': 'BathLine',
+  'waterproofing': 'DryShield',
+  'tools': 'ToolForce',
+  'tile-chemical': 'TileCraft',
+  'appliances': 'HomeEase',
+};
+
+ProductVariant _v(
+        String id, String label, double price, double mrp, String unit) =>
+    ProductVariant(id: id, label: label, price: price, mrp: mrp, unit: unit);
+
+/// Kam se kam 15 demo products par 2-3 pack-size variants.
+final Map<String, List<ProductVariant>> _variantsByProductId =
+    <String, List<ProductVariant>>{
+  'p1': <ProductVariant>[
+    _v('25kg', '25 kg Bag', 195, 215, 'bag'),
+    _v('50kg', '50 kg Bag', 360, 395, 'bag')
+  ],
+  'p2': <ProductVariant>[
+    _v('100pcs', '100 Pieces', 680, 850, 'pack'),
+    _v('500pcs', '500 Pieces', 3250, 4200, 'pack'),
+    _v('1000pcs', '1000 Pieces', 6300, 8500, 'pack')
+  ],
+  'p3': <ProductVariant>[
+    _v('8mm', '8 mm Rod', 50, 58, 'kg'),
+    _v('12mm', '12 mm Rod', 52, 60, 'kg'),
+    _v('16mm', '16 mm Rod', 54, 62, 'kg')
+  ],
+  'p4': <ProductVariant>[
+    _v('25kg', '25 kg Bag', 195, 220, 'bag'),
+    _v('50kg', '50 kg Bag', 360, 410, 'bag')
+  ],
+  'p5': <ProductVariant>[
+    _v('500kg', '500 kg', 950, 1100, 'pack'),
+    _v('1ton', '1 Ton', 1800, 2100, 'ton'),
+    _v('5ton', '5 Ton', 8500, 10000, 'pack')
+  ],
+  'p6': <ProductVariant>[
+    _v('1l', '1 Litre', 320, 420, 'tin'),
+    _v('4l', '4 Litre', 890, 1150, 'bucket'),
+    _v('20l', '20 Litre', 2450, 3200, 'bucket')
+  ],
+  'p7': <ProductVariant>[
+    _v('45m', '45 m Roll', 950, 1250, 'roll'),
+    _v('90m', '90 m Roll', 1650, 2100, 'roll')
+  ],
+  'p8': <ProductVariant>[
+    _v('3inch', '3 inch Pipe', 340, 430, 'piece'),
+    _v('4inch', '4 inch Pipe', 420, 540, 'piece'),
+    _v('6inch', '6 inch Pipe', 690, 860, 'piece')
+  ],
+  'p9': <ProductVariant>[
+    _v('box4', 'Box of 4 Tiles', 760, 980, 'box'),
+    _v('box10', 'Box of 10 Tiles', 1800, 2350, 'box')
+  ],
+  'p10': <ProductVariant>[
+    _v('50pcs', '50 Blocks', 2600, 3200, 'pack'),
+    _v('100pcs', '100 Blocks', 5100, 6400, 'pack')
+  ],
+  'p12': <ProductVariant>[
+    _v('20kg', '20 kg Bag', 520, 640, 'bag'),
+    _v('40kg', '40 kg Bag', 950, 1180, 'bag')
+  ],
+  'p13': <ProductVariant>[
+    _v('12mm', '12 mm Sheet', 2150, 2700, 'sheet'),
+    _v('18mm', '18 mm Sheet', 2850, 3550, 'sheet')
+  ],
+  'p16': <ProductVariant>[
+    _v('10kg', '10 kg Bag', 170, 220, 'bag'),
+    _v('25kg', '25 kg Bag', 380, 470, 'bag')
+  ],
+  'p17': <ProductVariant>[
+    _v('10kg', '10 kg Bag', 290, 370, 'bag'),
+    _v('20kg', '20 kg Bag', 520, 660, 'bag')
+  ],
+  'p19': <ProductVariant>[
+    _v('9w', '9 Watt', 340, 480, 'piece'),
+    _v('12w', '12 Watt', 450, 620, 'piece'),
+    _v('18w', '18 Watt', 620, 840, 'piece')
+  ],
+  'p20': <ProductVariant>[
+    _v('pack2', 'Pack of 2', 180, 260, 'pack'),
+    _v('pack4', 'Pack of 4', 320, 460, 'pack'),
+    _v('pack10', 'Pack of 10', 720, 1050, 'pack')
+  ],
+  'p25': <ProductVariant>[
+    _v('5l', '5 Litre', 620, 790, 'bucket'),
+    _v('20l', '20 Litre', 2100, 2700, 'bucket')
+  ],
+  'p29': <ProductVariant>[
+    _v('1kg', '1 kg Pack', 180, 240, 'pack'),
+    _v('5kg', '5 kg Pack', 780, 1020, 'pack')
+  ],
+  'p33': <ProductVariant>[
+    _v('500kg', '500 kg', 750, 900, 'pack'),
+    _v('1ton', '1 Ton', 1400, 1650, 'ton')
+  ],
+  'p34': <ProductVariant>[
+    _v('half', '1/2 inch Pipe', 165, 210, 'piece'),
+    _v('1inch', '1 inch Pipe', 310, 390, 'piece'),
+    _v('15inch', '1.5 inch Pipe', 455, 570, 'piece')
+  ],
+};
+
+Product _withAdvance(Product p) {
+  double dist = 0;
+  for (final Supplier sup in demoSuppliers) {
+    if (sup.id == p.supplierId) dist = sup.distanceKm;
+  }
+  return p.copyWith(
+    brand: _brandByCategory[p.categoryId] ?? 'Splyzo Select',
+    variants: _variantsByProductId[p.id] ?? p.variants,
+    supplierDistanceKm: dist,
+  );
+}
+
 final List<Product> demoProducts = <Product>[
-  ..._baseProducts,
-  ..._generatedProducts(),
+  ..._baseProducts.map(_withAdvance),
+  ..._generatedProducts().map(_withAdvance),
 ];
 
 const List<ExpertService> demoServices = <ExpertService>[

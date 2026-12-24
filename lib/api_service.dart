@@ -147,6 +147,9 @@ class ApiService {
                 .map((CartItem i) => <String, dynamic>{
                       'productId': i.product.id,
                       'quantity': i.quantity,
+                      if (i.variant != null) 'variantId': i.variant!.id,
+                      if (i.variant != null) 'variantLabel': i.variant!.label,
+                      'unitPrice': i.unitPrice,
                     })
                 .toList(),
             'address': address,
@@ -179,6 +182,14 @@ class ApiService {
   Future<void> createServiceBooking(Map<String, dynamic> payload) async {
     final http.Response res = await http
         .post(_uri('/services/bookings'),
+            headers: _headers, body: jsonEncode(payload))
+        .timeout(const Duration(seconds: 5));
+    _decode(res);
+  }
+
+  Future<void> suggestProduct(Map<String, dynamic> payload) async {
+    final http.Response res = await http
+        .post(_uri('/products/suggest'),
             headers: _headers, body: jsonEncode(payload))
         .timeout(const Duration(seconds: 5));
     _decode(res);

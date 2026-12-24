@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'app_state.dart';
@@ -39,6 +41,7 @@ Widget floatingCart(BuildContext context, AppState state) {
   return FloatingCartBar(
     itemCount: state.cartCount,
     total: state.cartSubtotal,
+    items: state.cartItems,
     onTap: () => openCart(context, state),
   );
 }
@@ -70,46 +73,80 @@ class HomeScreen extends StatelessWidget {
         return Scaffold(
           bottomNavigationBar: floatingCart(context, state),
           appBar: AppBar(
+            titleSpacing: 16,
             title: Row(
               children: <Widget>[
-                const Icon(Icons.apartment, color: AppColors.orange),
-                const SizedBox(width: 4),
-                const Text('Splyzo'),
-                const Spacer(),
-                InkWell(
-                  onTap: () => _editSite(context),
-                  borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: AppColors.lightBlue,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        const Icon(Icons.location_on,
-                            size: 16, color: AppColors.orange),
-                        const SizedBox(width: 4),
-                        Text(
-                          state.site,
-                          style: const TextStyle(
-                              fontSize: 13, fontWeight: FontWeight.w700),
-                        ),
-                        const Icon(Icons.arrow_drop_down, size: 18),
-                      ],
+                Expanded(
+                  child: InkWell(
+                    onTap: () => _addressSheet(context),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: <Widget>[
+                          const Icon(Icons.location_on_outlined,
+                              color: AppColors.orange, size: 26),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                const Text('Deliver to',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textGrey)),
+                                Row(
+                                  children: <Widget>[
+                                    Flexible(
+                                      child: Text(
+                                        state.site,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w900,
+                                            color: AppColors.navy),
+                                      ),
+                                    ),
+                                    const Icon(Icons.keyboard_arrow_down,
+                                        size: 20, color: AppColors.navy),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-                IconButton(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                          content: Text('Koi nayi notification nahi hai')),
-                    );
-                  },
-                  icon: const Icon(Icons.notifications_none),
+                const SizedBox(width: 8),
+                // Availability pill: store open ho to 30 min, band ho to Not Available
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: isStoreOpen()
+                        ? AppColors.navy
+                        : const Color(0xFF8A94A6),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      const Icon(Icons.bolt, color: AppColors.orange, size: 16),
+                      const SizedBox(width: 4),
+                      Text(
+                        isStoreOpen() ? '30 min delivery' : 'Not Available',
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w900),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -119,6 +156,33 @@ class HomeScreen extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 32),
               children: <Widget>[
                 const SizedBox(height: 12),
+                if (!isStoreOpen()) ...<Widget>[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF3D6),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFF2C94C)),
+                    ),
+                    child: Row(children: <Widget>[
+                      Container(
+                        width: 12,
+                        height: 12,
+                        decoration: const BoxDecoration(
+                            color: Colors.red, shape: BoxShape.circle),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(storeClosedMessage(),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF7A4A00))),
+                      ),
+                    ]),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 InkWell(
                   onTap: () {
                     Navigator.of(context).push(
@@ -142,7 +206,7 @@ class HomeScreen extends StatelessWidget {
                         SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Search for cement, steel, paint...',
+                            'Search cement, steel, paint..',
                             style: TextStyle(color: AppColors.textGrey),
                           ),
                         ),
@@ -227,6 +291,12 @@ class HomeScreen extends StatelessWidget {
                         builder: (_) => ExpertServicesScreen(state: state)));
                   }),
                   const SizedBox(width: 12),
+                  _quickAction(
+                      context, Icons.receipt_long_outlined, 'My Orders', () {
+                    Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => OrdersScreen(state: state)));
+                  }),
+                  const SizedBox(width: 12),
                   _quickAction(context, Icons.local_offer_outlined, 'Offers',
                       () {
                     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -245,37 +315,37 @@ class HomeScreen extends StatelessWidget {
                     );
                   },
                 ),
-                LayoutBuilder(
-                  builder: (BuildContext context, BoxConstraints c) {
-                    final int cols = c.maxWidth >= 900
-                        ? 4
-                        : c.maxWidth >= 600
-                            ? 3
-                            : 2;
-                    return GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: cols,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 0.85,
-                      ),
-                      itemCount: state.suppliers.length > 4
-                          ? 4
-                          : state.suppliers.length,
-                      itemBuilder: (BuildContext context, int i) {
-                        final Supplier s = state.suppliers[i];
-                        return SupplierCard(
-                          supplier: s,
-                          onTap: () => openSupplier(context, state, s),
-                        );
-                      },
-                    );
-                  },
+                Text(
+                  '${state.suppliers.length} verified dukaanen ${state.site} ke aas-paas • sabse nazdeek pehle',
+                  style: const TextStyle(
+                      color: AppColors.textGrey, fontSize: 12.5),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 218,
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: state.suppliers.length,
+                    itemBuilder: (BuildContext context, int i) {
+                      final List<Supplier> sorted =
+                          List<Supplier>.from(state.suppliers)
+                            ..sort((Supplier a, Supplier b) =>
+                                a.distanceKm.compareTo(b.distanceKm));
+                      final Supplier sup = sorted[i];
+                      return Container(
+                        width: 252,
+                        margin: EdgeInsets.only(
+                            right: i == sorted.length - 1 ? 0 : 12),
+                        child: SupplierCard(
+                          supplier: sup,
+                          onTap: () => openSupplier(context, state, sup),
+                        ),
+                      );
+                    },
+                  ),
                 ),
                 SectionTitle(
-                  title: 'Shop by Category',
+                  title: 'Popular Categories',
                   actionLabel: 'View All →',
                   onAction: onOpenCategories,
                 ),
@@ -285,13 +355,17 @@ class HomeScreen extends StatelessWidget {
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: gridColumns(c.maxWidth),
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 0.88,
+                        crossAxisCount: c.maxWidth >= 900
+                            ? 6
+                            : c.maxWidth >= 600
+                                ? 5
+                                : 4,
+                        crossAxisSpacing: 10,
+                        mainAxisSpacing: 10,
+                        childAspectRatio: 0.80,
                       ),
-                      itemCount: state.categories.length > 8
-                          ? 8
+                      itemCount: state.categories.length > 12
+                          ? 12
                           : state.categories.length,
                       itemBuilder: (BuildContext context, int i) {
                         final Category cat = state.categories[i];
@@ -304,12 +378,15 @@ class HomeScreen extends StatelessWidget {
                   },
                 ),
                 const SectionTitle(title: 'Best Sellers'),
-                _productGrid(
-                    context,
-                    state.products
-                        .where((Product p) => p.bestSeller)
-                        .take(6)
-                        .toList()),
+                if (state.isLoading)
+                  const ProductGridShimmer()
+                else
+                  _productGrid(
+                      context,
+                      state.products
+                          .where((Product p) => p.bestSeller)
+                          .take(6)
+                          .toList()),
                 const SectionTitle(title: 'Limited Sale'),
                 const LimitedSaleBanner(),
                 const SizedBox(height: 14),
@@ -386,6 +463,8 @@ class HomeScreen extends StatelessWidget {
                           onTap: () => openProduct(context, state, p),
                           quantity: state.quantityOf(p.id),
                           onQuantityChanged: (int q) => state.setQuantity(p, q),
+                          onVariantSelected: (ProductVariant v) =>
+                              state.addToCart(p, 1, v),
                         );
                       },
                     );
@@ -495,6 +574,7 @@ class HomeScreen extends StatelessWidget {
               onTap: () => openProduct(context, state, p),
               quantity: state.quantityOf(p.id),
               onQuantityChanged: (int q) => state.setQuantity(p, q),
+              onVariantSelected: (ProductVariant v) => state.addToCart(p, 1, v),
             );
           },
         );
@@ -506,37 +586,102 @@ class HomeScreen extends StatelessWidget {
     openCategory(context, state, cat);
   }
 
-  Future<void> _editSite(BuildContext context) async {
-    final TextEditingController controller =
-        TextEditingController(text: state.site);
-    final String? result = await showDialog<String>(
+  /// "Deliver to" tap par address badalne ki sheet.
+  Future<void> _addressSheet(BuildContext context) async {
+    final TextEditingController controller = TextEditingController();
+    await showModalBottomSheet<void>(
       context: context,
-      builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text('Delivery site'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            hintText: 'Example: Lal Bazar',
-            prefixIcon: Icon(Icons.location_on_outlined),
-          ),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(controller.text.trim()),
-            style: ElevatedButton.styleFrom(minimumSize: const Size(90, 44)),
-            child: const Text('Save'),
-          ),
-        ],
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
+      builder: (BuildContext sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+                20, 16, 20, 24 + MediaQuery.of(sheetContext).viewInsets.bottom),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Text('Delivery address choose karo',
+                    style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.navy)),
+                const SizedBox(height: 6),
+                const Text('Material isi site par deliver hoga.',
+                    style: TextStyle(color: AppColors.textGrey)),
+                const SizedBox(height: 16),
+                ...state.savedAddresses.map((String a) {
+                  final bool selected = a == state.site;
+                  return InkWell(
+                    onTap: () {
+                      state.selectAddress(a);
+                      Navigator.of(sheetContext).pop();
+                    },
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                            color:
+                                selected ? AppColors.orange : AppColors.border,
+                            width: selected ? 1.8 : 1),
+                      ),
+                      child: Row(children: <Widget>[
+                        Icon(Icons.location_on,
+                            color: selected
+                                ? AppColors.orange
+                                : AppColors.textGrey),
+                        const SizedBox(width: 12),
+                        Expanded(
+                            child: Text(a,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.textDark))),
+                        if (selected)
+                          const Icon(Icons.check_circle,
+                              color: AppColors.orange),
+                      ]),
+                    ),
+                  );
+                }),
+                const SizedBox(height: 6),
+                Row(children: <Widget>[
+                  Expanded(
+                    child: TextField(
+                      controller: controller,
+                      decoration: const InputDecoration(
+                        hintText: 'Naya address / site naam',
+                        prefixIcon: Icon(Icons.add_location_alt_outlined),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    height: 52,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        if (controller.text.trim().isEmpty) return;
+                        state.selectAddress(controller.text);
+                        Navigator.of(sheetContext).pop();
+                      },
+                      style: ElevatedButton.styleFrom(
+                          minimumSize: const Size(84, 52)),
+                      child: const Text('Add'),
+                    ),
+                  ),
+                ]),
+              ],
+            ),
+          ),
+        );
+      },
     );
-    if (result != null && result.isNotEmpty) {
-      state.updateProfile(siteName: result);
-    }
   }
 }
 
@@ -569,7 +714,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         }
         return Scaffold(
           bottomNavigationBar: floatingCart(context, state),
-          appBar: AppBar(title: const Text('Shop by Category')),
+          appBar: AppBar(title: const Text('Category')),
           body: ResponsiveBody(
             child: ListView(
               padding: const EdgeInsets.only(bottom: 32),
@@ -622,7 +767,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                         physics: const NeverScrollableScrollPhysics(),
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount:
-                              gridColumns(c.maxWidth, phone: 3, tablet: 5),
+                              gridColumns(c.maxWidth, phone: 4, tablet: 6),
                           crossAxisSpacing: 12,
                           mainAxisSpacing: 12,
                           childAspectRatio: 0.82,
@@ -702,6 +847,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
   String _selectedSubId = ''; // '' = All
   String _query = '';
   String _filter = 'All';
+  bool _showSearch = true;
 
   List<Product> get _products {
     final AppState state = widget.state;
@@ -784,15 +930,23 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
     final bool selected = _selectedSubId == id;
     return InkWell(
       onTap: () => setState(() => _selectedSubId = id),
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
         decoration: BoxDecoration(
           color: selected ? const Color(0xFFFFEFE0) : Colors.transparent,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: selected ? AppColors.orange : Colors.transparent,
-            width: 1.6,
+          border: Border(
+            left: BorderSide(
+                color: selected ? AppColors.orange : Colors.transparent,
+                width: 4),
+            top: BorderSide(
+                color: selected ? AppColors.orange : Colors.transparent),
+            right: BorderSide(
+                color: selected ? AppColors.orange : Colors.transparent),
+            bottom: BorderSide(
+                color: selected ? AppColors.orange : Colors.transparent),
           ),
         ),
         child: Column(
@@ -823,6 +977,153 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
     );
   }
 
+  Widget _suggestCard(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF8EC),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFF2C94C)),
+      ),
+      child: Column(
+        children: <Widget>[
+          const Text("Didn't find what you were looking for?",
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.textDark)),
+          const SizedBox(height: 8),
+          const Text(
+            'Suggest a product and our sourcing team will try to add it to our catalog.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.textGrey, fontSize: 13),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () => _suggestForm(context),
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.navy,
+                  minimumSize: const Size.fromHeight(50)),
+              child: const Text('Suggest a product'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _suggestForm(BuildContext context) async {
+    final TextEditingController name = TextEditingController();
+    final TextEditingController note = TextEditingController();
+    String categoryName = widget.category.name;
+    final bool? submitted = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (BuildContext sheetContext) {
+        return StatefulBuilder(
+          builder: (BuildContext context, StateSetter setSheet) {
+            return SafeArea(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(20, 16, 20,
+                    24 + MediaQuery.of(sheetContext).viewInsets.bottom),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Text('Product suggest karo',
+                        style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                            color: AppColors.navy)),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: name,
+                      decoration: const InputDecoration(
+                        labelText: 'Product ka naam *',
+                        hintText: 'Jaise: 25kg White Cement',
+                        prefixIcon: Icon(Icons.inventory_2_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    DropdownButtonFormField<String>(
+                      value: categoryName,
+                      decoration: const InputDecoration(
+                        labelText: 'Category',
+                        prefixIcon: Icon(Icons.category_outlined),
+                      ),
+                      items: widget.state.categories
+                          .map((Category c) => DropdownMenuItem<String>(
+                              value: c.name, child: Text(c.name)))
+                          .toList(),
+                      onChanged: (String? v) =>
+                          setSheet(() => categoryName = v ?? categoryName),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: note,
+                      maxLines: 2,
+                      decoration: const InputDecoration(
+                        labelText: 'Photo / detail note',
+                        hintText:
+                            'Brand, size ya photo ka detail likho (photo baad mein bhej sakte ho)',
+                        prefixIcon: Icon(Icons.photo_camera_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    PrimaryButton(
+                      label: 'Submit suggestion',
+                      onPressed: () {
+                        if (name.text.trim().isEmpty) {
+                          ScaffoldMessenger.of(sheetContext).showSnackBar(
+                              const SnackBar(
+                                  content:
+                                      Text('Product ka naam zaroori hai')));
+                          return;
+                        }
+                        Navigator.of(sheetContext).pop(true);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    if (submitted == true && context.mounted) {
+      await widget.state.suggestProduct(<String, dynamic>{
+        'productName': name.text.trim(),
+        'category': categoryName,
+        'note': note.text.trim(),
+      });
+      if (!context.mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (BuildContext dialogContext) => AlertDialog(
+          icon:
+              const Icon(Icons.check_circle, color: AppColors.green, size: 48),
+          title: const Text('Thank you!'),
+          content: const Text(
+              'Aapka suggestion mil gaya. Hamari sourcing team ise catalog mein add karne ki koshish karegi.'),
+          actions: <Widget>[
+            ElevatedButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              style: ElevatedButton.styleFrom(minimumSize: const Size(90, 44)),
+              child: const Text('Theek hai'),
+            ),
+          ],
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppState state = widget.state;
@@ -835,40 +1136,67 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
         final List<Product> products = _products;
         return Scaffold(
           bottomNavigationBar: floatingCart(context, state),
-          appBar: AppBar(title: Text(category.name)),
+          appBar: AppBar(
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(category.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.navy)),
+                const Text('Select product to add',
+                    style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textGrey)),
+              ],
+            ),
+            actions: <Widget>[
+              IconButton(
+                onPressed: () => setState(() => _showSearch = !_showSearch),
+                icon: const Icon(Icons.search),
+                tooltip: 'Search',
+              ),
+            ],
+          ),
           body: Column(
             children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: TextField(
-                        onChanged: (String v) => setState(() => _query = v),
-                        decoration: InputDecoration(
-                          hintText: '${category.name} search karo...',
-                          prefixIcon: const Icon(Icons.search),
+              if (_showSearch)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: TextField(
+                          onChanged: (String v) => setState(() => _query = v),
+                          decoration: InputDecoration(
+                            hintText: '${category.name} search karo...',
+                            prefixIcon: const Icon(Icons.search),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    IconButton.filled(
-                      onPressed: _openFilter,
-                      style: IconButton.styleFrom(
-                        backgroundColor: _filter == 'All'
-                            ? AppColors.navy
-                            : AppColors.orange,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                      const SizedBox(width: 10),
+                      IconButton.filled(
+                        onPressed: _openFilter,
+                        style: IconButton.styleFrom(
+                          backgroundColor: _filter == 'All'
+                              ? AppColors.navy
+                              : AppColors.orange,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
                         ),
+                        icon: const Icon(Icons.tune),
+                        tooltip: 'Filter',
                       ),
-                      icon: const Icon(Icons.tune),
-                      tooltip: 'Filter',
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
               if (_filter != 'All')
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -914,11 +1242,19 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                     // Right product grid
                     Expanded(
                       child: products.isEmpty
-                          ? const EmptyState(
-                              icon: Icons.inventory_2_outlined,
-                              title: 'Yahan abhi product nahi hai',
-                              subtitle: 'Dusri subcategory ya search try karo.',
-                            )
+                          ? ListView(children: <Widget>[
+                              const EmptyState(
+                                icon: Icons.inventory_2_outlined,
+                                title: 'Yahan abhi product nahi hai',
+                                subtitle:
+                                    'Dusri subcategory ya search try karo.',
+                              ),
+                              Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(12, 0, 12, 28),
+                                child: _suggestCard(context),
+                              ),
+                            ])
                           : LayoutBuilder(
                               builder:
                                   (BuildContext context, BoxConstraints c) {
@@ -927,28 +1263,41 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                                     : c.maxWidth >= 520
                                         ? 3
                                         : 2;
-                                return GridView.builder(
+                                return ListView(
                                   padding:
                                       const EdgeInsets.fromLTRB(12, 12, 12, 28),
-                                  gridDelegate:
-                                      SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: cols,
-                                    crossAxisSpacing: 12,
-                                    mainAxisSpacing: 12,
-                                    childAspectRatio: 0.58,
-                                  ),
-                                  itemCount: products.length,
-                                  itemBuilder: (BuildContext context, int i) {
-                                    final Product p = products[i];
-                                    return ProductCard(
-                                      product: p,
-                                      quantity: state.quantityOf(p.id),
-                                      onTap: () =>
-                                          openProduct(context, state, p),
-                                      onQuantityChanged: (int q) =>
-                                          state.setQuantity(p, q),
-                                    );
-                                  },
+                                  children: <Widget>[
+                                    GridView.builder(
+                                      shrinkWrap: true,
+                                      physics:
+                                          const NeverScrollableScrollPhysics(),
+                                      gridDelegate:
+                                          SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: cols,
+                                        crossAxisSpacing: 12,
+                                        mainAxisSpacing: 12,
+                                        childAspectRatio: 0.56,
+                                      ),
+                                      itemCount: products.length,
+                                      itemBuilder:
+                                          (BuildContext context, int i) {
+                                        final Product p = products[i];
+                                        return ProductCard(
+                                          product: p,
+                                          quantity: state.quantityOf(p.id),
+                                          onTap: () =>
+                                              openProduct(context, state, p),
+                                          onQuantityChanged: (int q) =>
+                                              state.setQuantity(p, q),
+                                          onVariantSelected:
+                                              (ProductVariant v) =>
+                                                  state.addToCart(p, 1, v),
+                                        );
+                                      },
+                                    ),
+                                    const SizedBox(height: 18),
+                                    _suggestCard(context),
+                                  ],
                                 );
                               },
                             ),
@@ -1016,6 +1365,8 @@ class ProductListScreen extends StatelessWidget {
                             onTap: () => openProduct(context, state, p),
                             onQuantityChanged: (int q) =>
                                 state.setQuantity(p, q),
+                            onVariantSelected: (ProductVariant v) =>
+                                state.addToCart(p, 1, v),
                           );
                         },
                       );
@@ -1029,6 +1380,11 @@ class ProductListScreen extends StatelessWidget {
 }
 
 // ---------------- Nearby Suppliers ----------------
+//
+// NOTE (real map ke liye jagah): Abhi map drawn view hai - user beech
+// mein, suppliers ke pins distance ke hisaab se. Real launch par yahan
+// Google Maps SDK + supplier/user ke asli lat/lng jodein; list, filter
+// aur card waisa hi rahega, sirf _SuppliersMap widget badalna hoga.
 
 class NearbySuppliersScreen extends StatefulWidget {
   final AppState state;
@@ -1039,21 +1395,32 @@ class NearbySuppliersScreen extends StatefulWidget {
 }
 
 class _NearbySuppliersScreenState extends State<NearbySuppliersScreen> {
-  String _filter = 'All suppliers';
+  String _filter = 'All';
+  String _category = 'All Categories';
   String _query = '';
+  bool _mapView = true;
 
   List<Supplier> get _filtered {
     List<Supplier> list = widget.state.suppliers.where((Supplier s) {
       final bool matchesQuery =
           s.name.toLowerCase().contains(_query.toLowerCase()) ||
-              s.area.toLowerCase().contains(_query.toLowerCase());
+              s.area.toLowerCase().contains(_query.toLowerCase()) ||
+              s.categories.any(
+                  (String c) => c.toLowerCase().contains(_query.toLowerCase()));
       if (!matchesQuery) return false;
-      if (_filter == 'Open now') return s.openNow;
+      if (_category != 'All Categories' && !s.categories.contains(_category)) {
+        return false;
+      }
+      if (_filter == 'Open Now') return s.openNow;
       return true;
     }).toList();
-    if (_filter == 'Top rated') {
+    if (_filter == 'Top Rated') {
       list.sort((Supplier a, Supplier b) => b.rating.compareTo(a.rating));
+    } else if (_filter == 'Fastest') {
+      list.sort(
+          (Supplier a, Supplier b) => a.deliveryMins.compareTo(b.deliveryMins));
     } else {
+      // Default: distance se sort, sabse nazdeek pehle.
       list.sort(
           (Supplier a, Supplier b) => a.distanceKm.compareTo(b.distanceKm));
     }
@@ -1063,150 +1430,450 @@ class _NearbySuppliersScreenState extends State<NearbySuppliersScreen> {
   @override
   Widget build(BuildContext context) {
     final AppState state = widget.state;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Nearby Suppliers')),
-      body: ResponsiveBody(
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: 32),
-          children: <Widget>[
-            const SizedBox(height: 12),
-            TextField(
-              onChanged: (String v) => setState(() => _query = v),
-              decoration: const InputDecoration(
-                hintText: 'Find suppliers near you',
-                prefixIcon: Icon(Icons.search),
-              ),
+    final List<Supplier> suppliers = _filtered;
+    return AnimatedBuilder(
+      animation: state,
+      builder: (BuildContext context, Widget? _) {
+        return Scaffold(
+          bottomNavigationBar: floatingCart(context, state),
+          appBar: AppBar(
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                const Text('Nearby Suppliers',
+                    style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.navy)),
+                Text('${state.suppliers.length} dukaanen ${state.site} ke paas',
+                    style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textGrey)),
+              ],
             ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              children: <String>['All suppliers', 'Open now', 'Top rated']
-                  .map((String f) {
-                return ChoiceChip(
-                  label: Text(f),
-                  selected: _filter == f,
-                  onSelected: (_) => setState(() => _filter = f),
-                  labelStyle: TextStyle(
-                    color: _filter == f ? Colors.white : AppColors.navy,
-                    fontWeight: FontWeight.w700,
+            actions: <Widget>[
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: SegmentedButton<bool>(
+                  segments: const <ButtonSegment<bool>>[
+                    ButtonSegment<bool>(
+                        value: true,
+                        icon: Icon(Icons.map_outlined, size: 17),
+                        label: Text('Map')),
+                    ButtonSegment<bool>(
+                        value: false,
+                        icon: Icon(Icons.list, size: 17),
+                        label: Text('List')),
+                  ],
+                  selected: <bool>{_mapView},
+                  onSelectionChanged: (Set<bool> v) =>
+                      setState(() => _mapView = v.first),
+                  style: SegmentedButton.styleFrom(
+                    selectedBackgroundColor: AppColors.navy,
+                    selectedForegroundColor: Colors.white,
+                    visualDensity: VisualDensity.compact,
                   ),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.lightBlue,
-                borderRadius: BorderRadius.circular(16),
+                ),
               ),
-              child: Row(
-                children: <Widget>[
-                  const Icon(Icons.location_on, color: AppColors.orange),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+            ],
+          ),
+          body: ResponsiveBody(
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 32),
+              children: <Widget>[
+                const SizedBox(height: 12),
+                TextField(
+                  onChanged: (String v) => setState(() => _query = v),
+                  decoration: const InputDecoration(
+                    hintText: 'Supplier ya area search karo...',
+                    prefixIcon: Icon(Icons.search),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: <String>[
+                      'All',
+                      'Open Now',
+                      'Top Rated',
+                      'Fastest'
+                    ].map((String f) {
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(f),
+                          selected: _filter == f,
+                          onSelected: (_) => setState(() => _filter = f),
+                          labelStyle: TextStyle(
+                            color: _filter == f ? Colors.white : AppColors.navy,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: <String>[
+                      'All Categories',
+                      ...state.categories.map((Category c) => c.name),
+                    ].map((String c) {
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(c),
+                          selected: _category == c,
+                          onSelected: (_) => setState(() => _category = c),
+                          labelStyle: TextStyle(
+                            color:
+                                _category == c ? Colors.white : AppColors.navy,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (_mapView) ...<Widget>[
+                  _SuppliersMap(
+                    suppliers: suppliers,
+                    site: state.site,
+                    onTapSupplier: (Supplier s) =>
+                        openSupplier(context, state, s),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Pin par tap karo supplier kholne ke liye • neeche list distance ke order mein hai',
+                    style: TextStyle(color: AppColors.textGrey, fontSize: 12),
+                  ),
+                ],
+                SectionTitle(
+                  title: 'Aas-paas ki dukaanen',
+                  actionLabel: _filter == 'Top Rated'
+                      ? 'Top rated pehle'
+                      : _filter == 'Fastest'
+                          ? 'Fastest pehle'
+                          : 'Sabse nazdeek pehle',
+                ),
+                if (suppliers.isEmpty)
+                  const EmptyState(
+                    icon: Icons.storefront_outlined,
+                    title: 'Koi supplier nahi mila',
+                    subtitle: 'Search ya filter change karke try karo.',
+                  )
+                else
+                  LayoutBuilder(
+                    builder: (BuildContext context, BoxConstraints c) {
+                      final int cols = c.maxWidth >= 900
+                          ? 4
+                          : c.maxWidth >= 600
+                              ? 3
+                              : 2;
+                      return GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: cols,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          childAspectRatio: 0.82,
+                        ),
+                        itemCount: suppliers.length,
+                        itemBuilder: (BuildContext context, int i) {
+                          final Supplier sup = suppliers[i];
+                          return SupplierCard(
+                            supplier: sup,
+                            onTap: () => openSupplier(context, state, sup),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                const SizedBox(height: 24),
+                InkWell(
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => BulkQuoteScreen(state: state),
+                      ),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: AppColors.navy,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Row(
                       children: <Widget>[
-                        Text(
-                          'Delivering to ${state.site}',
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textDark),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                'Buying in bulk?',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              SizedBox(height: 4),
+                              Text('Request a custom quote',
+                                  style: TextStyle(color: Colors.white70)),
+                            ],
+                          ),
                         ),
-                        const Text(
-                          'Results near your selected delivery site',
-                          style: TextStyle(
-                              fontSize: 12, color: AppColors.textGrey),
-                        ),
+                        Icon(Icons.receipt_long_outlined,
+                            color: Colors.white, size: 34),
                       ],
                     ),
                   ),
-                ],
-              ),
-            ),
-            const SectionTitle(
-              title: 'Recommended stores',
-              actionLabel: 'Sorted by distance',
-            ),
-            if (_filtered.isEmpty)
-              const EmptyState(
-                icon: Icons.storefront_outlined,
-                title: 'Koi supplier nahi mila',
-                subtitle: 'Search ya filter change karke try karo.',
-              )
-            else
-              LayoutBuilder(
-                builder: (BuildContext context, BoxConstraints c) {
-                  final int cols = c.maxWidth >= 900
-                      ? 4
-                      : c.maxWidth >= 600
-                          ? 3
-                          : 2;
-                  return GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: cols,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      childAspectRatio: 0.85,
-                    ),
-                    itemCount: _filtered.length,
-                    itemBuilder: (BuildContext context, int i) {
-                      final Supplier s = _filtered[i];
-                      return SupplierCard(
-                        supplier: s,
-                        onTap: () => openSupplier(context, state, s),
-                      );
-                    },
-                  );
-                },
-              ),
-            const SectionTitle(title: 'More ways to shop'),
-            InkWell(
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => BulkQuoteScreen(state: state),
-                  ),
-                );
-              },
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppColors.navy,
-                  borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Row(
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Map view: user beech mein, suppliers ke pins distance ke saath.
+class _SuppliersMap extends StatelessWidget {
+  final List<Supplier> suppliers;
+  final String site;
+  final ValueChanged<Supplier> onTapSupplier;
+  const _SuppliersMap({
+    required this.suppliers,
+    required this.site,
+    required this.onTapSupplier,
+  });
+
+  /// Supplier pin ki position: distance se radius, index se angle.
+  Offset _pinPos(int i, Supplier s, Size size) {
+    final double maxDist = suppliers.isEmpty
+        ? 1
+        : suppliers
+            .map((Supplier e) => e.distanceKm)
+            .reduce((double a, double b) => math.max(a, b));
+    final double r =
+        0.16 + 0.30 * (s.distanceKm / (maxDist == 0 ? 1 : maxDist));
+    final double angle = -math.pi / 2 + i * (2 * math.pi / 8) + 0.35;
+    return Offset(
+      size.width * (0.5 + r * math.cos(angle)),
+      size.height * (0.5 + r * math.sin(angle) * 1.15),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 330,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.border),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(color: Colors.black12, blurRadius: 12, offset: Offset(0, 5))
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints c) {
+          final Size size = Size(c.maxWidth, c.maxHeight);
+          return Stack(
+            children: <Widget>[
+              Positioned.fill(
+                child: CustomPaint(painter: _SuppliersMapPainter()),
+              ),
+              // User location beech mein
+              Positioned(
+                left: size.width / 2 - 52,
+                top: size.height / 2 - 26,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text('Buying in bulk?',
-                              style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w900)),
-                          SizedBox(height: 4),
-                          Text('Request a custom quote',
-                              style: TextStyle(color: Colors.white70)),
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: AppColors.navy,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 3),
+                        boxShadow: const <BoxShadow>[
+                          BoxShadow(
+                              color: Colors.black38,
+                              blurRadius: 8,
+                              offset: Offset(0, 3))
                         ],
                       ),
+                      child: const Icon(Icons.my_location,
+                          color: Colors.white, size: 22),
                     ),
-                    Icon(Icons.receipt_long_outlined,
-                        color: Colors.white, size: 34),
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(999)),
+                      child: Text('Aap • $site',
+                          style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.navy)),
+                    ),
                   ],
                 ),
               ),
-            ),
-          ],
-        ),
+              // Supplier pins
+              for (int i = 0; i < suppliers.length; i++)
+                Builder(builder: (BuildContext context) {
+                  final Supplier s = suppliers[i];
+                  final Offset pos = _pinPos(i, s, size);
+                  return Positioned(
+                    left: pos.dx - 34,
+                    top: pos.dy - 30,
+                    child: InkWell(
+                      onTap: () => onTapSupplier(s),
+                      borderRadius: BorderRadius.circular(14),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: s.openNow ? AppColors.orange : Colors.grey,
+                              shape: BoxShape.circle,
+                              border:
+                                  Border.all(color: Colors.white, width: 2.5),
+                              boxShadow: const <BoxShadow>[
+                                BoxShadow(
+                                    color: Colors.black26,
+                                    blurRadius: 6,
+                                    offset: Offset(0, 3))
+                              ],
+                            ),
+                            child: const Icon(Icons.storefront,
+                                color: Colors.white, size: 19),
+                          ),
+                          const SizedBox(height: 3),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(color: AppColors.border)),
+                            child: Text(s.distanceLabel,
+                                style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w900,
+                                    color: AppColors.navy)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+            ],
+          );
+        },
       ),
     );
   }
+}
+
+class _SuppliersMapPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(
+        Offset.zero & size, Paint()..color = const Color(0xFFEAF3E4));
+    final Paint block = Paint()..color = const Color(0xFFDCE8D2);
+    final List<Rect> blocks = <Rect>[
+      Rect.fromLTWH(size.width * 0.04, size.height * 0.06, size.width * 0.22,
+          size.height * 0.18),
+      Rect.fromLTWH(size.width * 0.72, size.height * 0.05, size.width * 0.24,
+          size.height * 0.16),
+      Rect.fromLTWH(size.width * 0.05, size.height * 0.72, size.width * 0.24,
+          size.height * 0.20),
+      Rect.fromLTWH(size.width * 0.70, size.height * 0.74, size.width * 0.26,
+          size.height * 0.18),
+    ];
+    for (final Rect r in blocks) {
+      canvas.drawRRect(
+          RRect.fromRectAndRadius(r, const Radius.circular(10)), block);
+    }
+    canvas.drawCircle(Offset(size.width * 0.88, size.height * 0.45),
+        size.width * 0.07, Paint()..color = const Color(0xFFBFE3B4));
+    canvas.drawCircle(Offset(size.width * 0.12, size.height * 0.45),
+        size.width * 0.06, Paint()..color = const Color(0xFFBFE3B4));
+    // Distance rings user ke chaaron taraf
+    final Offset center = Offset(size.width / 2, size.height / 2);
+    for (final double f in <double>[0.18, 0.34, 0.50]) {
+      canvas.drawCircle(
+          center,
+          size.width * f,
+          Paint()
+            ..color = AppColors.navy.withValues(alpha: 0.14)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.6);
+    }
+    // Sadkein
+    final Paint roadEdge = Paint()
+      ..color = const Color(0xFFD5DECF)
+      ..strokeWidth = 15
+      ..strokeCap = StrokeCap.round;
+    final Paint road = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 13
+      ..strokeCap = StrokeCap.round;
+    final List<List<Offset>> roads = <List<Offset>>[
+      <Offset>[
+        Offset(0, size.height * 0.5),
+        Offset(size.width, size.height * 0.5)
+      ],
+      <Offset>[
+        Offset(size.width * 0.5, 0),
+        Offset(size.width * 0.5, size.height)
+      ],
+      <Offset>[
+        Offset(0, size.height * 0.22),
+        Offset(size.width, size.height * 0.22)
+      ],
+      <Offset>[
+        Offset(0, size.height * 0.80),
+        Offset(size.width, size.height * 0.80)
+      ],
+      <Offset>[
+        Offset(size.width * 0.22, 0),
+        Offset(size.width * 0.22, size.height)
+      ],
+      <Offset>[
+        Offset(size.width * 0.78, 0),
+        Offset(size.width * 0.78, size.height)
+      ],
+    ];
+    for (final List<Offset> r in roads) {
+      canvas.drawLine(r[0], r[1], roadEdge);
+    }
+    for (final List<Offset> r in roads) {
+      canvas.drawLine(r[0], r[1], road);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SuppliersMapPainter old) => false;
 }
 
 // ---------------- Supplier Detail ----------------
@@ -1255,72 +1922,128 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
               padding: const EdgeInsets.only(bottom: 32),
               children: <Widget>[
                 const SizedBox(height: 12),
-                Container(
-                  height: 170,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: <Color>[AppColors.navy, Color(0xFF14509E)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
+                Stack(
+                  children: <Widget>[
+                    MaterialImage(
+                      imageUrl: s.imageUrl,
+                      fallbackName: s.categories.isNotEmpty
+                          ? s.categories.first
+                          : 'Cement',
+                      height: 190,
+                      radius: 20,
                     ),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: <Widget>[
-                      const Icon(Icons.storefront,
-                          color: Colors.white, size: 40),
-                      const SizedBox(height: 8),
-                      Text(
-                        s.name,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ],
-                  ),
+                    Positioned(
+                      top: 12,
+                      left: 12,
+                      child: SmallBadge(
+                          label: s.openNow ? 'Open Now' : 'Closed',
+                          bg: s.openNow ? AppColors.green : Colors.red,
+                          fg: Colors.white),
+                    ),
+                    Positioned(
+                      bottom: 12,
+                      right: 12,
+                      child: SmallBadge(
+                          label: '${s.deliveryMins} min delivery',
+                          bg: Colors.white,
+                          fg: AppColors.green,
+                          icon: Icons.bolt),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 Row(
                   children: <Widget>[
-                    Text(
-                      s.name,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.textDark,
+                    Expanded(
+                      child: Text(
+                        s.name,
+                        style: const TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.textDark,
+                        ),
                       ),
                     ),
-                    if (s.verified) ...<Widget>[
-                      const SizedBox(width: 8),
+                    if (s.verified)
                       const StatusChip(label: 'Verified', positive: false),
-                    ],
                   ],
                 ),
                 const SizedBox(height: 6),
-                Row(
+                Wrap(
+                  spacing: 14,
+                  runSpacing: 6,
                   children: <Widget>[
-                    const Icon(Icons.star, size: 16, color: AppColors.orange),
-                    const SizedBox(width: 4),
-                    Text('${s.rating} (${s.reviews} reviews)',
-                        style: const TextStyle(color: AppColors.textGrey)),
-                    const SizedBox(width: 12),
-                    Text('${s.distanceKm} km away',
-                        style: const TextStyle(color: AppColors.textGrey)),
-                    const SizedBox(width: 12),
-                    Text(
-                      s.openNow ? 'Open now' : 'Closed',
-                      style: TextStyle(
-                        color: s.openNow ? AppColors.green : Colors.red,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                      const Icon(Icons.star, size: 16, color: AppColors.orange),
+                      const SizedBox(width: 4),
+                      Text('${s.rating} (${s.reviews} reviews)',
+                          style: const TextStyle(color: AppColors.textGrey)),
+                    ]),
+                    Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                      const Icon(Icons.location_on,
+                          size: 16, color: AppColors.orange),
+                      const SizedBox(width: 4),
+                      Text('${s.distanceLabel} away • ${s.area}',
+                          style: const TextStyle(
+                              color: AppColors.textDark,
+                              fontWeight: FontWeight.w700)),
+                    ]),
+                    Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                      const Icon(Icons.schedule_outlined,
+                          size: 16, color: AppColors.orange),
+                      const SizedBox(width: 4),
+                      Text(s.timing,
+                          style: const TextStyle(color: AppColors.textGrey)),
+                    ]),
                   ],
                 ),
+                if (s.categories.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: s.categories
+                        .map((String c) => SmallBadge(
+                            label: c,
+                            bg: AppColors.lightBlue,
+                            fg: AppColors.navy))
+                        .toList(),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                Row(children: <Widget>[
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                              content: Text(
+                                  'Demo mode: real call launch par supplier ke number se judegi')),
+                        );
+                      },
+                      icon: const Icon(Icons.call),
+                      label: const Text('Call karo'),
+                      style: ElevatedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(50)),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                              content: Text(
+                                  'Directions: ${s.name}, ${s.area} (${s.distanceLabel}) - real map launch par khulega')),
+                        );
+                      },
+                      icon: const Icon(Icons.directions_outlined),
+                      label: const Text('Directions'),
+                      style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(50)),
+                    ),
+                  ),
+                ]),
                 const SizedBox(height: 16),
                 Wrap(
                   spacing: 8,
@@ -1352,6 +2075,8 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
                         onTap: () => openProduct(context, state, p),
                         quantity: state.quantityOf(p.id),
                         onQuantityChanged: (int q) => state.setQuantity(p, q),
+                        onVariantSelected: (ProductVariant v) =>
+                            state.addToCart(p, 1, v),
                       );
                     }),
                 ] else if (_tab == 'About store') ...<Widget>[
@@ -1529,6 +2254,8 @@ class _SearchScreenState extends State<SearchScreen> {
                       onTap: () => openProduct(context, state, p),
                       quantity: state.quantityOf(p.id),
                       onQuantityChanged: (int q) => state.setQuantity(p, q),
+                      onVariantSelected: (ProductVariant v) =>
+                          state.addToCart(p, 1, v),
                     );
                   }),
                 const SectionTitle(title: 'Browse more categories'),
@@ -1583,168 +2310,251 @@ class ProductDetailScreen extends StatefulWidget {
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   int _qty = 1;
   bool _saved = false;
+  ProductVariant? _variant;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.product.hasVariants) {
+      _variant = widget.product.variants.firstWhere(
+        (ProductVariant v) => v.price == widget.product.price,
+        orElse: () => widget.product.variants.first,
+      );
+    }
+  }
+
+  double get _unitPrice => _variant?.price ?? widget.product.price;
 
   @override
   Widget build(BuildContext context) {
     final Product p = widget.product;
     final Supplier? supplier = widget.state.supplierById(p.supplierId);
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Product Details'),
-        actions: <Widget>[
-          IconButton(
-            onPressed: () => setState(() => _saved = !_saved),
-            icon: Icon(
-              _saved ? Icons.favorite : Icons.favorite_border,
-              color: _saved ? Colors.red : AppColors.orange,
-            ),
+    return AnimatedBuilder(
+      animation: widget.state,
+      builder: (BuildContext context, Widget? _) {
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Product Details'),
+            actions: <Widget>[
+              IconButton(
+                onPressed: () => setState(() => _saved = !_saved),
+                icon: Icon(
+                  _saved ? Icons.favorite : Icons.favorite_border,
+                  color: _saved ? Colors.red : AppColors.orange,
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-      body: ResponsiveBody(
-        maxWidth: 860,
-        child: ListView(
-          padding: const EdgeInsets.only(top: 16, bottom: 24),
-          children: <Widget>[
-            ProductVisual(product: p, height: 240),
-            const SizedBox(height: 20),
-            Text(
-              'Construction / ${p.categoryName}',
-              style: const TextStyle(color: AppColors.textGrey, fontSize: 13),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          body: ResponsiveBody(
+            maxWidth: 860,
+            child: ListView(
+              padding: const EdgeInsets.only(top: 16, bottom: 24),
               children: <Widget>[
-                Expanded(
-                  child: Text(
-                    p.name,
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w900,
+                ProductVisual(product: p, height: 240),
+                const SizedBox(height: 20),
+                Text(
+                  '${p.displayBrand} • Construction / ${p.categoryName}',
+                  style:
+                      const TextStyle(color: AppColors.textGrey, fontSize: 13),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        p.name,
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.textDark,
+                        ),
+                      ),
+                    ),
+                    StatusChip(
+                      label: p.inStock ? 'In stock' : 'Out of stock',
+                      positive: p.inStock,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: <Widget>[
+                    Text(
+                      money(_unitPrice),
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.orange,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                        '/ ${_variant?.unit.isNotEmpty == true ? _variant!.unit : p.unit}',
+                        style: const TextStyle(color: AppColors.textGrey)),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                InkWell(
+                  onTap: supplier == null
+                      ? null
+                      : () => openSupplier(context, widget.state, supplier),
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        const Icon(Icons.storefront_outlined,
+                            color: AppColors.navy),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                'Sold by ${p.supplierName}',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.textDark),
+                              ),
+                              Text(
+                                supplier == null
+                                    ? 'Verified supplier'
+                                    : '★ ${supplier.rating} • ${supplier.distanceKm} km • Verified supplier',
+                                style: const TextStyle(
+                                    fontSize: 12, color: AppColors.textGrey),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right,
+                            color: AppColors.textGrey),
+                      ],
+                    ),
+                  ),
+                ),
+                if (p.hasVariants) ...<Widget>[
+                  const SizedBox(height: 20),
+                  const Text(
+                    'Pack size choose karo',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
                       color: AppColors.textDark,
                     ),
                   ),
-                ),
-                StatusChip(
-                  label: p.inStock ? 'In stock' : 'Out of stock',
-                  positive: p.inStock,
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: <Widget>[
-                Text(
-                  money(p.price),
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.orange,
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: p.variants.map((ProductVariant v) {
+                      final bool selected = _variant?.id == v.id;
+                      return InkWell(
+                        onTap: () => setState(() => _variant = v),
+                        borderRadius: BorderRadius.circular(14),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? const Color(0xFFFFEFE0)
+                                : Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                                color: selected
+                                    ? AppColors.orange
+                                    : AppColors.border,
+                                width: selected ? 1.8 : 1),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Text(v.label,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      color: AppColors.textDark)),
+                              const SizedBox(height: 2),
+                              Text(money(v.price),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.navy,
+                                      fontSize: 13)),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ],
+                const SizedBox(height: 20),
+                const Text(
+                  'Quantity',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textDark,
                   ),
                 ),
-                const SizedBox(width: 6),
-                Text('/ ${p.unit}',
-                    style: const TextStyle(color: AppColors.textGrey)),
-              ],
-            ),
-            const SizedBox(height: 16),
-            InkWell(
-              onTap: supplier == null
-                  ? null
-                  : () => openSupplier(context, widget.state, supplier),
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Row(
+                const SizedBox(height: 10),
+                Row(
                   children: <Widget>[
-                    const Icon(Icons.storefront_outlined,
-                        color: AppColors.navy),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            'Sold by ${p.supplierName}',
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.textDark),
-                          ),
-                          Text(
-                            supplier == null
-                                ? 'Verified supplier'
-                                : '★ ${supplier.rating} • ${supplier.distanceKm} km • Verified supplier',
-                            style: const TextStyle(
-                                fontSize: 12, color: AppColors.textGrey),
-                          ),
-                        ],
-                      ),
+                    QuantityStepper(
+                      quantity: _qty,
+                      onChanged: (int v) {
+                        if (v >= 1) setState(() => _qty = v);
+                      },
                     ),
-                    const Icon(Icons.chevron_right, color: AppColors.textGrey),
+                    const SizedBox(width: 12),
+                    Text('${p.unit}(s)',
+                        style: const TextStyle(color: AppColors.textGrey)),
                   ],
                 ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            const Text(
-              'Quantity',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textDark,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: <Widget>[
-                QuantityStepper(
-                  quantity: _qty,
-                  onChanged: (int v) {
-                    if (v >= 1) setState(() => _qty = v);
-                  },
+                const SizedBox(height: 20),
+                Text(
+                  p.description,
+                  style: const TextStyle(
+                      color: AppColors.textDark, height: 1.55, fontSize: 15),
                 ),
-                const SizedBox(width: 12),
-                Text('${p.unit}(s)',
-                    style: const TextStyle(color: AppColors.textGrey)),
+                const SizedBox(height: 12),
+                const Text(
+                  'Delivery estimate aur final charges delivery site choose karne ke baad calculate honge.',
+                  style: TextStyle(color: AppColors.textGrey, fontSize: 13),
+                ),
               ],
             ),
-            const SizedBox(height: 20),
-            Text(
-              p.description,
-              style: const TextStyle(
-                  color: AppColors.textDark, height: 1.55, fontSize: 15),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Delivery estimate aur final charges delivery site choose karne ke baad calculate honge.',
-              style: TextStyle(color: AppColors.textGrey, fontSize: 13),
-            ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: PrimaryButton(
-            label: p.inStock
-                ? 'Add to Cart • ${money(p.price * _qty)} →'
-                : 'Out of Stock',
-            onPressed: p.inStock
-                ? () {
-                    widget.state.addToCart(p, _qty);
-                    showAddedSnackBar(context, p);
-                    Navigator.of(context).pop();
-                  }
-                : null,
           ),
-        ),
-      ),
+          bottomNavigationBar: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              floatingCart(context, widget.state),
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  child: PrimaryButton(
+                    label: p.inStock
+                        ? 'Add to Cart • ${money(_unitPrice * _qty)} →'
+                        : 'Out of Stock',
+                    onPressed: p.inStock
+                        ? () {
+                            widget.state.addToCart(p, _qty, _variant);
+                            showAddedSnackBar(context, p);
+                            Navigator.of(context).pop();
+                          }
+                        : null,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

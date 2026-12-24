@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import 'app_state.dart';
 import 'screens_auth.dart';
+import 'screens_help.dart';
 import 'screens_order.dart';
 import 'screens_shop.dart';
 import 'theme.dart';
 
-/// Bottom navigation shell: Home / Categories / Cart / Orders / Profile.
+/// Bottom navigation shell: Home / Category / Help / Profile.
+/// Cart floating View Cart pill se aur Orders home/profile se khulta hai.
 /// Tablet par NavigationRail use hota hai (responsive).
 class MainShell extends StatefulWidget {
   final AppState state;
@@ -36,11 +38,12 @@ class _MainShellState extends State<MainShell> {
     final List<Widget> pages = <Widget>[
       HomeScreen(state: state, onOpenCategories: () => _go(1)),
       CategoriesScreen(state: state),
-      CartScreen(state: state, onContinueShopping: () => _go(0)),
-      OrdersScreen(state: state),
+      HelpScreen(state: state),
       ProfileScreen(
         state: state,
-        onOpenOrders: () => _go(3),
+        onOpenOrders: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => OrdersScreen(state: state)),
+        ),
         onLogout: _logout,
       ),
     ];
@@ -68,36 +71,23 @@ class _MainShellState extends State<MainShell> {
                         color: AppColors.orange,
                         fontWeight: FontWeight.w800,
                       ),
-                      destinations: <NavigationRailDestination>[
-                        const NavigationRailDestination(
+                      destinations: const <NavigationRailDestination>[
+                        NavigationRailDestination(
                           icon: Icon(Icons.home_outlined),
                           selectedIcon: Icon(Icons.home),
                           label: Text('Home'),
                         ),
-                        const NavigationRailDestination(
+                        NavigationRailDestination(
                           icon: Icon(Icons.grid_view_outlined),
                           selectedIcon: Icon(Icons.grid_view),
-                          label: Text('Categories'),
+                          label: Text('Category'),
                         ),
                         NavigationRailDestination(
-                          icon: Badge(
-                            isLabelVisible: state.cartCount > 0,
-                            label: Text('${state.cartCount}'),
-                            child: const Icon(Icons.shopping_cart_outlined),
-                          ),
-                          selectedIcon: Badge(
-                            isLabelVisible: state.cartCount > 0,
-                            label: Text('${state.cartCount}'),
-                            child: const Icon(Icons.shopping_cart),
-                          ),
-                          label: const Text('Cart'),
+                          icon: Icon(Icons.support_agent_outlined),
+                          selectedIcon: Icon(Icons.support_agent),
+                          label: Text('Help'),
                         ),
-                        const NavigationRailDestination(
-                          icon: Icon(Icons.receipt_long_outlined),
-                          selectedIcon: Icon(Icons.receipt_long),
-                          label: Text('Orders'),
-                        ),
-                        const NavigationRailDestination(
+                        NavigationRailDestination(
                           icon: Icon(Icons.person_outline),
                           selectedIcon: Icon(Icons.person),
                           label: Text('Profile'),
@@ -123,39 +113,25 @@ class _MainShellState extends State<MainShell> {
                 onDestinationSelected: _go,
                 backgroundColor: Colors.white,
                 indicatorColor: AppColors.lightBlue,
-                destinations: <NavigationDestination>[
-                  const NavigationDestination(
+                destinations: const <NavigationDestination>[
+                  NavigationDestination(
                     icon: Icon(Icons.home_outlined),
                     selectedIcon: Icon(Icons.home, color: AppColors.orange),
                     label: 'Home',
                   ),
-                  const NavigationDestination(
+                  NavigationDestination(
                     icon: Icon(Icons.grid_view_outlined),
                     selectedIcon:
                         Icon(Icons.grid_view, color: AppColors.orange),
-                    label: 'Categories',
+                    label: 'Category',
                   ),
                   NavigationDestination(
-                    icon: Badge(
-                      isLabelVisible: state.cartCount > 0,
-                      label: Text('${state.cartCount}'),
-                      child: const Icon(Icons.shopping_cart_outlined),
-                    ),
-                    selectedIcon: Badge(
-                      isLabelVisible: state.cartCount > 0,
-                      label: Text('${state.cartCount}'),
-                      child: const Icon(Icons.shopping_cart,
-                          color: AppColors.orange),
-                    ),
-                    label: 'Cart',
-                  ),
-                  const NavigationDestination(
-                    icon: Icon(Icons.receipt_long_outlined),
+                    icon: Icon(Icons.support_agent_outlined),
                     selectedIcon:
-                        Icon(Icons.receipt_long, color: AppColors.orange),
-                    label: 'Orders',
+                        Icon(Icons.support_agent, color: AppColors.orange),
+                    label: 'Help',
                   ),
-                  const NavigationDestination(
+                  NavigationDestination(
                     icon: Icon(Icons.person_outline),
                     selectedIcon: Icon(Icons.person, color: AppColors.orange),
                     label: 'Profile',

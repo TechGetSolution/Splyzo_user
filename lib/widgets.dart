@@ -210,19 +210,7 @@ class MaterialImage extends StatelessWidget {
         loadingBuilder:
             (BuildContext context, Widget child, ImageChunkEvent? progress) {
           if (progress == null) return child;
-          return Container(
-            height: height,
-            width: width ?? double.infinity,
-            color: categoryColor(fallbackName),
-            child: const Center(
-              child: SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                    strokeWidth: 2.4, color: AppColors.orange),
-              ),
-            ),
-          );
+          return ShimmerBox(height: height ?? 90, width: width, radius: radius);
         },
         errorBuilder: (BuildContext context, Object error, StackTrace? st) =>
             _fallback(),
@@ -231,142 +219,479 @@ class MaterialImage extends StatelessWidget {
   }
 }
 
-/// Quick-commerce style ADD TO CART button.
-/// Dabane par wahi button "- qty +" stepper ban jata hai,
-/// qty 0 karne par wapas ADD TO CART.
-class AddToCartButton extends StatelessWidget {
-  final Product product;
-  final int quantity;
-  final ValueChanged<int> onQuantityChanged;
-  const AddToCartButton({
-    super.key,
-    required this.product,
-    required this.quantity,
-    required this.onQuantityChanged,
-  });
+/// Demo store hours: subah 8 baje se raat 10 baje tak open.
+bool isStoreOpen([DateTime? now]) {
+  final int hour = (now ?? DateTime.now()).hour;
+  return hour >= 8 && hour < 22;
+}
+
+String storeClosedMessage([DateTime? now]) {
+  final int hour = (now ?? DateTime.now()).hour;
+  if (hour < 8) return "Store is closed. We'll open at 8:00 AM.";
+  return "Store is closed. We'll open tomorrow at 8:00 AM.";
+}
+
+/// Halki chamakti hui loading placeholder (shimmer).
+class ShimmerBox extends StatefulWidget {
+  final double height;
+  final double? width;
+  final double radius;
+  const ShimmerBox({super.key, this.height = 16, this.width, this.radius = 10});
+  @override
+  State<ShimmerBox> createState() => _ShimmerBoxState();
+}
+
+class _ShimmerBoxState extends State<ShimmerBox>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1200))
+    ..repeat(reverse: true);
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    if (!product.inStock) {
-      return SizedBox(
-        height: 42,
-        width: double.infinity,
-        child: ElevatedButton(
-          onPressed: null,
-          style: ElevatedButton.styleFrom(
-            minimumSize: const Size.fromHeight(42),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          child: const Text('OUT OF STOCK',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
-        ),
-      );
-    }
-    if (quantity <= 0) {
-      return SizedBox(
-        height: 42,
-        width: double.infinity,
-        child: ElevatedButton(
-          onPressed: () => onQuantityChanged(1),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.orange,
-            foregroundColor: Colors.white,
-            minimumSize: const Size.fromHeight(42),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          child: const Text('ADD TO CART',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900)),
-        ),
-      );
-    }
-    return Container(
-      height: 42,
-      decoration: BoxDecoration(
-        color: AppColors.orange,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: IconButton(
-              onPressed: () => onQuantityChanged(quantity - 1),
-              icon: const Icon(Icons.remove, color: Colors.white, size: 20),
-              tooltip: 'Kam karo',
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (BuildContext context, Widget? _) {
+        return Container(
+          height: widget.height,
+          width: widget.width ?? double.infinity,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(widget.radius),
+            gradient: LinearGradient(
+              colors: <Color>[
+                AppColors.lightBlue,
+                Color.lerp(AppColors.lightBlue, Colors.white, _c.value)!,
+                AppColors.lightBlue,
+              ],
             ),
           ),
-          Text('$quantity',
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900)),
-          Expanded(
-            child: IconButton(
-              onPressed: () => onQuantityChanged(quantity + 1),
-              icon: const Icon(Icons.add, color: Colors.white, size: 20),
-              tooltip: 'Aur add karo',
-            ),
-          ),
-        ],
+        );
+      },
+    );
+  }
+}
+
+/// Product grid jaisa shimmer loading.
+class ProductGridShimmer extends StatelessWidget {
+  const ProductGridShimmer({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+          childAspectRatio: 0.62),
+      itemCount: 6,
+      itemBuilder: (BuildContext context, int i) => Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.border)),
+        child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              ShimmerBox(height: 104, radius: 14),
+              SizedBox(height: 12),
+              ShimmerBox(height: 14, width: 90),
+              SizedBox(height: 8),
+              ShimmerBox(height: 14),
+              SizedBox(height: 8),
+              ShimmerBox(height: 18, width: 70),
+            ]),
       ),
     );
   }
 }
 
-/// Neeche floating cart bar: "X items | total" + View Cart.
+/// Variant chunne ki bottom sheet. Chuna hua variant return karti hai.
+Future<ProductVariant?> showVariantSheet(
+    BuildContext context, Product product) {
+  return showModalBottomSheet<ProductVariant>(
+    context: context,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (BuildContext sheetContext) {
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 5,
+                  decoration: BoxDecoration(
+                      color: AppColors.border,
+                      borderRadius: BorderRadius.circular(3)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(children: <Widget>[
+                SizedBox(
+                    width: 56,
+                    child: MaterialImage(
+                        imageUrl: product.imageUrl,
+                        fallbackName: product.categoryName,
+                        height: 56,
+                        radius: 12)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(product.displayBrand,
+                            style: const TextStyle(
+                                fontSize: 12, color: AppColors.textGrey)),
+                        Text(product.name,
+                            style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                                color: AppColors.textDark)),
+                        const Text('Pack size choose karo',
+                            style: TextStyle(
+                                fontSize: 12.5, color: AppColors.textGrey)),
+                      ]),
+                ),
+              ]),
+              const SizedBox(height: 16),
+              ...product.variants.map((ProductVariant v) {
+                return InkWell(
+                  onTap: () => Navigator.of(sheetContext).pop(v),
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 14),
+                    decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.border)),
+                    child: Row(children: <Widget>[
+                      const Icon(Icons.inventory_2_outlined,
+                          color: AppColors.orange),
+                      const SizedBox(width: 12),
+                      Expanded(
+                          child: Text(v.label,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.textDark))),
+                      if (v.discountPercent > 0) ...<Widget>[
+                        Text('${v.discountPercent}% off',
+                            style: const TextStyle(
+                                color: AppColors.green,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12)),
+                        const SizedBox(width: 8),
+                      ],
+                      if (v.mrp > v.price) ...<Widget>[
+                        Text(money(v.mrp),
+                            style: const TextStyle(
+                                color: AppColors.textGrey,
+                                fontSize: 12,
+                                decoration: TextDecoration.lineThrough)),
+                        const SizedBox(width: 6),
+                      ],
+                      Text(money(v.price),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.navy,
+                              fontSize: 16)),
+                    ]),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// Advance ADD button: photo par overlap ke liye compact white/orange style.
+/// Variants hon to neeche "2 options" subtext; tap par variant sheet khulti hai.
+/// Add hone ke baad "<< - qty + >>" bulk stepper pill ban jata hai
+/// (<< >> se 10-10, - + se 1-1 quantity badhti/ghatti hai).
+class AddToCartButton extends StatelessWidget {
+  final Product product;
+  final int quantity;
+  final ValueChanged<int> onQuantityChanged;
+  final ValueChanged<ProductVariant>? onVariantSelected;
+  final bool compact;
+  const AddToCartButton({
+    super.key,
+    required this.product,
+    required this.quantity,
+    required this.onQuantityChanged,
+    this.onVariantSelected,
+    this.compact = false,
+  });
+
+  Future<void> _add(BuildContext context) async {
+    if (product.hasVariants) {
+      final ProductVariant? v = await showVariantSheet(context, product);
+      if (v == null) return;
+      if (onVariantSelected != null) {
+        onVariantSelected!(v);
+      } else {
+        onQuantityChanged(1);
+      }
+    } else {
+      onQuantityChanged(1);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final double h = compact ? 42 : 46;
+    Widget child;
+    if (!product.inStock) {
+      child = Container(
+        key: const ValueKey<String>('oos'),
+        height: h,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+            color: AppColors.lightBlue,
+            borderRadius: BorderRadius.circular(12)),
+        child: const Text('OUT OF STOCK',
+            style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w900,
+                color: AppColors.textGrey)),
+      );
+    } else if (quantity <= 0) {
+      child = Material(
+        key: const ValueKey<String>('add'),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        elevation: compact ? 3 : 0,
+        shadowColor: Colors.black26,
+        child: InkWell(
+          onTap: () => _add(context),
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            height: h,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.orange, width: 1.6),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                const Text('ADD',
+                    style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.orange,
+                        height: 1.05)),
+                if (product.hasVariants)
+                  Text('${product.variants.length} options',
+                      style: const TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textGrey,
+                          height: 1.05)),
+              ],
+            ),
+          ),
+        ),
+      );
+    } else {
+      child = Container(
+        key: const ValueKey<String>('stepper'),
+        height: h,
+        decoration: BoxDecoration(
+          color: AppColors.navy,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: compact
+              ? const <BoxShadow>[
+                  BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: 6,
+                      offset: Offset(0, 3))
+                ]
+              : null,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: <Widget>[
+            _stepBtn(Icons.keyboard_double_arrow_left, '10 kam karo',
+                () => onQuantityChanged(quantity - 10 < 0 ? 0 : quantity - 10)),
+            _stepBtn(Icons.remove, 'Kam karo',
+                () => onQuantityChanged(quantity - 1)),
+            Flexible(
+              child: Text('$quantity',
+                  maxLines: 1,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900)),
+            ),
+            _stepBtn(Icons.add, 'Aur add karo',
+                () => onQuantityChanged(quantity + 1)),
+            _stepBtn(Icons.keyboard_double_arrow_right, '10 aur add karo',
+                () => onQuantityChanged(quantity + 10)),
+          ],
+        ),
+      );
+    }
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 260),
+      switchInCurve: Curves.easeOutBack,
+      transitionBuilder: (Widget c, Animation<double> a) => ScaleTransition(
+          scale: Tween<double>(begin: 0.85, end: 1).animate(a),
+          child: FadeTransition(opacity: a, child: c)),
+      child: SizedBox(width: double.infinity, child: child),
+    );
+  }
+
+  Widget _stepBtn(IconData icon, String tip, VoidCallback onTap) {
+    return IconButton(
+      onPressed: onTap,
+      icon: Icon(icon, color: Colors.white, size: 18),
+      tooltip: tip,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 25, minHeight: 38),
+      style: IconButton.styleFrom(
+          minimumSize: const Size(25, 38),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+      visualDensity: VisualDensity.compact,
+    );
+  }
+}
+
+/// Floating View Cart pill: cart items ki chhoti photo thumbnails
+/// (3 tak overlap), "View Cart" + "X Items", slide-in animation ke saath.
+/// Cart khaali ho to gayab.
 class FloatingCartBar extends StatelessWidget {
   final int itemCount;
   final double total;
   final VoidCallback onTap;
+  final List<CartItem> items;
   const FloatingCartBar({
     super.key,
     required this.itemCount,
     required this.total,
     required this.onTap,
+    this.items = const <CartItem>[],
   });
 
   @override
   Widget build(BuildContext context) {
-    if (itemCount <= 0) return const SizedBox.shrink();
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-        child: Material(
-          color: AppColors.navy,
-          borderRadius: BorderRadius.circular(16),
-          elevation: 6,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(16),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-              child: Row(
-                children: <Widget>[
-                  const Icon(Icons.shopping_cart, color: Colors.white),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      '$itemCount ${itemCount == 1 ? 'item' : 'items'}  |  ${money(total)}',
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900),
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 350),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (Widget c, Animation<double> a) => SlideTransition(
+        position: Tween<Offset>(begin: const Offset(0, 1.4), end: Offset.zero)
+            .animate(a),
+        child: FadeTransition(opacity: a, child: c),
+      ),
+      child: itemCount <= 0
+          ? const SizedBox.shrink(key: ValueKey<String>('empty'))
+          : SafeArea(
+              key: const ValueKey<String>('pill'),
+              child: Align(
+                alignment: Alignment.center,
+                heightFactor: 1,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(28, 6, 28, 12),
+                  child: Material(
+                    color: AppColors.navy,
+                    borderRadius: BorderRadius.circular(999),
+                    elevation: 8,
+                    shadowColor: Colors.black38,
+                    child: InkWell(
+                      onTap: onTap,
+                      borderRadius: BorderRadius.circular(999),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 9),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            if (items.isNotEmpty) ...<Widget>[
+                              SizedBox(
+                                width: 34 + (items.take(3).length - 1) * 22,
+                                height: 38,
+                                child: Stack(
+                                  children: <Widget>[
+                                    for (int i = 0;
+                                        i < items.take(3).length;
+                                        i++)
+                                      Positioned(
+                                        left: i * 22.0,
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                                color: Colors.white, width: 2),
+                                          ),
+                                          child: ClipOval(
+                                            child: MaterialImage(
+                                              imageUrl:
+                                                  items[i].product.imageUrl,
+                                              fallbackName:
+                                                  items[i].product.categoryName,
+                                              height: 34,
+                                              width: 34,
+                                              radius: 17,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                            ] else ...<Widget>[
+                              const Icon(Icons.shopping_cart,
+                                  color: Colors.white, size: 22),
+                              const SizedBox(width: 10),
+                            ],
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                const Text('View Cart',
+                                    style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w900,
+                                        height: 1.1)),
+                                Text(
+                                    '$itemCount ${itemCount == 1 ? 'Item' : 'Items'} • ${money(total)}',
+                                    style: const TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        height: 1.1)),
+                              ],
+                            ),
+                            const SizedBox(width: 10),
+                            const Icon(Icons.arrow_forward,
+                                color: AppColors.orange, size: 19),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                  const Text('View Cart',
-                      style: TextStyle(
-                          color: AppColors.orange,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w900)),
-                  const Icon(Icons.arrow_forward,
-                      color: AppColors.orange, size: 18),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -419,6 +744,9 @@ class CategoryTile extends StatelessWidget {
   }
 }
 
+/// Nearby supplier card: real shop photo, naam, distance, rating,
+/// Open/Closed aur delivery time. Home horizontal scroll aur
+/// Nearby Suppliers list dono mein use hota hai.
 class SupplierCard extends StatelessWidget {
   final Supplier supplier;
   final VoidCallback onTap;
@@ -426,6 +754,7 @@ class SupplierCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Supplier s = supplier;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(18),
@@ -439,35 +768,46 @@ class SupplierCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Container(
-              height: 92,
-              width: double.infinity,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: <Color>[AppColors.navy, Color(0xFF14509E)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-              ),
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: <Widget>[
-                  const Icon(Icons.storefront, color: Colors.white, size: 26),
-                  const SizedBox(height: 4),
-                  Text(
-                    supplier.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15,
-                    ),
+            Stack(
+              children: <Widget>[
+                Opacity(
+                  opacity: s.openNow ? 1 : 0.55,
+                  child: MaterialImage(
+                    imageUrl: s.imageUrl,
+                    fallbackName:
+                        s.categories.isNotEmpty ? s.categories.first : 'Cement',
+                    height: 104,
+                    radius: 0,
                   ),
-                ],
-              ),
+                ),
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: SmallBadge(
+                      label: s.openNow ? 'Open Now' : 'Closed',
+                      bg: s.openNow ? AppColors.green : Colors.red,
+                      fg: Colors.white),
+                ),
+                Positioned(
+                  bottom: 8,
+                  right: 8,
+                  child: SmallBadge(
+                      label: '${s.deliveryMins} min',
+                      bg: Colors.white,
+                      fg: AppColors.green,
+                      icon: Icons.bolt),
+                ),
+                if (s.verified)
+                  const Positioned(
+                    top: 8,
+                    right: 8,
+                    child: SmallBadge(
+                        label: 'Verified',
+                        bg: AppColors.navy,
+                        fg: Colors.white,
+                        icon: Icons.verified),
+                  ),
+              ],
             ),
             Padding(
               padding: const EdgeInsets.all(12),
@@ -475,11 +815,12 @@ class SupplierCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    supplier.name,
+                    s.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 15,
                       color: AppColors.textDark,
                     ),
                   ),
@@ -488,51 +829,32 @@ class SupplierCard extends StatelessWidget {
                     children: <Widget>[
                       const Icon(Icons.star, size: 15, color: AppColors.orange),
                       const SizedBox(width: 3),
-                      Text(
-                        '${supplier.rating} (${supplier.reviews})',
-                        style: const TextStyle(
-                            fontSize: 12, color: AppColors.textGrey),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${supplier.distanceKm} km',
-                        style: const TextStyle(
-                            fontSize: 12, color: AppColors.textGrey),
+                      Text('${s.rating} (${s.reviews})',
+                          style: const TextStyle(
+                              fontSize: 12, color: AppColors.textGrey)),
+                      const SizedBox(width: 10),
+                      const Icon(Icons.location_on,
+                          size: 14, color: AppColors.orange),
+                      const SizedBox(width: 2),
+                      Flexible(
+                        child: Text('${s.distanceLabel} • ${s.area}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textDark)),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: <Widget>[
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: supplier.openNow
-                              ? const Color(0xFFE2F5E9)
-                              : const Color(0xFFFBE7E7),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          supplier.openNow ? 'Open' : 'Closed',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color:
-                                supplier.openNow ? AppColors.green : Colors.red,
-                          ),
-                        ),
-                      ),
-                      if (supplier.verified) ...<Widget>[
-                        const SizedBox(width: 6),
-                        const Icon(Icons.verified,
-                            size: 15, color: AppColors.orange),
-                        const Text(' Verified',
-                            style: TextStyle(
-                                fontSize: 11, color: AppColors.textGrey)),
-                      ],
-                    ],
-                  ),
+                  if (s.categories.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 8),
+                    Text(s.categories.take(3).join(' • '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 11.5, color: AppColors.textGrey)),
+                  ],
                 ],
               ),
             ),
@@ -606,17 +928,21 @@ Widget productBadges(Product product) {
   ]);
 }
 
+/// Advance product card: white card, badi real photo, ADD button photo ke
+/// bottom-right par overlap, brand chhota grey, naam bold, price bold.
 class ProductCard extends StatelessWidget {
   final Product product;
   final int quantity;
   final VoidCallback onTap;
   final ValueChanged<int> onQuantityChanged;
+  final ValueChanged<ProductVariant>? onVariantSelected;
   const ProductCard({
     super.key,
     required this.product,
     required this.quantity,
     required this.onTap,
     required this.onQuantityChanged,
+    this.onVariantSelected,
   });
 
   @override
@@ -635,54 +961,101 @@ class ProductCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Stack(children: <Widget>[
-              Opacity(
-                opacity: product.inStock ? 1 : 0.45,
-                child: ProductVisual(product: product, height: 104),
-              ),
-              if (product.discountPercent > 0)
+            Stack(
+              clipBehavior: Clip.none,
+              children: <Widget>[
+                Opacity(
+                  opacity: product.inStock ? 1 : 0.45,
+                  child: ProductVisual(product: product, height: 98),
+                ),
+                if (product.discountPercent > 0)
+                  Positioned(
+                    top: 6,
+                    left: 6,
+                    child: SmallBadge(
+                        label: '${product.discountPercent}% OFF',
+                        bg: AppColors.orange,
+                        fg: Colors.white),
+                  ),
                 Positioned(
                   top: 6,
-                  left: 6,
+                  right: 6,
                   child: SmallBadge(
-                      label: '${product.discountPercent}% OFF',
-                      bg: AppColors.orange,
-                      fg: Colors.white),
+                      label: '${product.deliveryMins} min',
+                      bg: Colors.white,
+                      fg: AppColors.green,
+                      icon: Icons.bolt),
                 ),
-              Positioned(
-                bottom: 6,
-                left: 6,
-                child: SmallBadge(
-                    label: '${product.deliveryMins} min',
-                    bg: Colors.white,
-                    fg: AppColors.green,
-                    icon: Icons.bolt),
-              ),
-              if (!product.inStock)
-                const Positioned.fill(
-                    child: Center(
-                        child: SmallBadge(
-                            label: 'Out of Stock',
-                            bg: Colors.red,
-                            fg: Colors.white))),
-            ]),
-            const SizedBox(height: 10),
+                if (!product.inStock)
+                  const Positioned(
+                    bottom: 26,
+                    left: 6,
+                    child: SmallBadge(
+                        label: 'Out of Stock',
+                        bg: Colors.red,
+                        fg: Colors.white),
+                  ),
+                // ADD / stepper photo ke bottom-right par overlap
+                Positioned(
+                  right: 2,
+                  bottom: -16,
+                  width: quantity > 0 ? 142 : 92,
+                  child: AddToCartButton(
+                    product: product,
+                    quantity: quantity,
+                    onQuantityChanged: onQuantityChanged,
+                    onVariantSelected: onVariantSelected,
+                    compact: true,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            Text(
+              product.displayBrand,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textGrey),
+            ),
+            const SizedBox(height: 2),
             Text(
               product.name,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
+                fontSize: 14,
                 fontWeight: FontWeight.w800,
                 color: AppColors.textDark,
                 height: 1.2,
               ),
             ),
             const SizedBox(height: 3),
+            Row(children: <Widget>[
+              const Icon(Icons.storefront_outlined,
+                  size: 13, color: AppColors.orange),
+              const SizedBox(width: 3),
+              Expanded(
+                child: Text(
+                  product.supplierDistanceKm > 0
+                      ? '${product.supplierName} • ${product.supplierDistanceKm} km'
+                      : product.supplierName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textGrey),
+                ),
+              ),
+            ]),
             Text(
-              'per ${product.unit} • ${product.supplierName}',
+              'per ${product.unit}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11.5, color: AppColors.textGrey),
+              style: const TextStyle(fontSize: 11, color: AppColors.textGrey),
             ),
             const Spacer(),
             FittedBox(
@@ -713,12 +1086,6 @@ class ProductCard extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 8),
-            AddToCartButton(
-              product: product,
-              quantity: quantity,
-              onQuantityChanged: onQuantityChanged,
-            ),
           ],
         ),
       ),
@@ -731,12 +1098,14 @@ class ProductRow extends StatelessWidget {
   final int quantity;
   final VoidCallback onTap;
   final ValueChanged<int> onQuantityChanged;
+  final ValueChanged<ProductVariant>? onVariantSelected;
   const ProductRow({
     super.key,
     required this.product,
     required this.quantity,
     required this.onTap,
     required this.onQuantityChanged,
+    this.onVariantSelected,
   });
 
   @override
@@ -756,28 +1125,49 @@ class ProductRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             SizedBox(
-              width: 88,
-              child: Stack(children: <Widget>[
-                Opacity(
-                  opacity: product.inStock ? 1 : 0.45,
-                  child: ProductVisual(product: product, height: 88),
-                ),
-                if (product.discountPercent > 0)
-                  Positioned(
-                    top: 5,
-                    left: 5,
-                    child: SmallBadge(
-                        label: '${product.discountPercent}% OFF',
-                        bg: AppColors.orange,
-                        fg: Colors.white),
+              width: 96,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: <Widget>[
+                  Opacity(
+                    opacity: product.inStock ? 1 : 0.45,
+                    child: ProductVisual(product: product, height: 96),
                   ),
-              ]),
+                  if (product.discountPercent > 0)
+                    Positioned(
+                      top: 5,
+                      left: 5,
+                      child: SmallBadge(
+                          label: '${product.discountPercent}% OFF',
+                          bg: AppColors.orange,
+                          fg: Colors.white),
+                    ),
+                  Positioned(
+                    right: -4,
+                    bottom: -14,
+                    width: quantity > 0 ? 138 : 88,
+                    child: AddToCartButton(
+                      product: product,
+                      quantity: quantity,
+                      onQuantityChanged: onQuantityChanged,
+                      onVariantSelected: onVariantSelected,
+                      compact: true,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
+                  Text(product.displayBrand,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 11.5, color: AppColors.textGrey)),
+                  const SizedBox(height: 2),
                   Text(
                     product.name,
                     maxLines: 2,
@@ -822,12 +1212,7 @@ class ProductRow extends StatelessWidget {
                       ],
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  AddToCartButton(
-                    product: product,
-                    quantity: quantity,
-                    onQuantityChanged: onQuantityChanged,
-                  ),
+                  const SizedBox(height: 18),
                 ],
               ),
             ),
@@ -838,51 +1223,57 @@ class ProductRow extends StatelessWidget {
   }
 }
 
+/// Cart ke liye "- qty +" pill stepper (bulk ke liye << >> bhi).
 class QuantityStepper extends StatelessWidget {
   final int quantity;
   final ValueChanged<int> onChanged;
+  final bool bulk;
   const QuantityStepper({
     super.key,
     required this.quantity,
     required this.onChanged,
+    this.bulk = true,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        IconButton.outlined(
-          onPressed: () => onChanged(quantity - 1),
-          icon: const Icon(Icons.remove, size: 18),
+    Widget btn(IconData icon, String tip, VoidCallback onTap) => IconButton(
+          onPressed: onTap,
+          icon: Icon(icon, color: Colors.white, size: 17),
+          tooltip: tip,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 28, minHeight: 36),
           style: IconButton.styleFrom(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
+              minimumSize: const Size(28, 36),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+          visualDensity: VisualDensity.compact,
+        );
+    return Container(
+      height: 38,
+      decoration: BoxDecoration(
+          color: AppColors.navy, borderRadius: BorderRadius.circular(999)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (bulk)
+            btn(Icons.keyboard_double_arrow_left, '10 kam karo',
+                () => onChanged(quantity - 10 < 0 ? 0 : quantity - 10)),
+          btn(Icons.remove, 'Kam karo', () => onChanged(quantity - 1)),
+          SizedBox(
+            width: 34,
+            child: Text('$quantity',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w900)),
           ),
-        ),
-        SizedBox(
-          width: 44,
-          child: Text(
-            '$quantity',
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textDark,
-            ),
-          ),
-        ),
-        IconButton.outlined(
-          onPressed: () => onChanged(quantity + 1),
-          icon: const Icon(Icons.add, size: 18),
-          style: IconButton.styleFrom(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-        ),
-      ],
+          btn(Icons.add, 'Aur add karo', () => onChanged(quantity + 1)),
+          if (bulk)
+            btn(Icons.keyboard_double_arrow_right, '10 aur add karo',
+                () => onChanged(quantity + 10)),
+        ],
+      ),
     );
   }
 }
@@ -929,7 +1320,13 @@ class EmptyState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
       child: Column(
         children: <Widget>[
-          Icon(icon, size: 64, color: AppColors.textGrey),
+          Container(
+            width: 110,
+            height: 110,
+            decoration: const BoxDecoration(
+                color: AppColors.lightBlue, shape: BoxShape.circle),
+            child: Icon(icon, size: 52, color: AppColors.navy),
+          ),
           const SizedBox(height: 16),
           Text(
             title,

@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:splyzo_customer/app_state.dart';
 import 'package:splyzo_customer/demo_data.dart';
 import 'package:splyzo_customer/models.dart';
+import 'package:splyzo_customer/screens_order.dart';
 import 'package:splyzo_customer/screens_shop.dart';
+import 'package:splyzo_customer/shell.dart';
 import 'package:splyzo_customer/widgets.dart';
 
 void main() {
@@ -56,10 +58,11 @@ void main() {
     expect(demoSubCategories.length, greaterThanOrEqualTo(72));
   });
 
-  testWidgets('ADD TO CART stepper aur floating cart bar kaam karte hain',
+  testWidgets('ADD stepper, bulk << >> aur View Cart pill kaam karte hain',
       (WidgetTester tester) async {
     final AppState state = AppState();
-    final Product product = state.products.first;
+    final Product product =
+        state.products.firstWhere((Product p) => !p.hasVariants);
     await tester.pumpWidget(
       MaterialApp(
         home: AnimatedBuilder(
@@ -69,6 +72,7 @@ void main() {
               bottomNavigationBar: FloatingCartBar(
                 itemCount: state.cartCount,
                 total: state.cartSubtotal,
+                items: state.cartItems,
                 onTap: () {},
               ),
               body: ProductCard(
@@ -82,9 +86,9 @@ void main() {
         ),
       ),
     );
-    expect(find.text('ADD TO CART'), findsOneWidget);
+    expect(find.text('ADD'), findsOneWidget);
     expect(find.text('View Cart'), findsNothing);
-    await tester.tap(find.text('ADD TO CART'));
+    await tester.tap(find.text('ADD'));
     await tester.pump();
     expect(state.quantityOf(product.id), 1);
     expect(find.text('1'), findsOneWidget);
@@ -92,12 +96,20 @@ void main() {
     await tester.tap(find.byIcon(Icons.add));
     await tester.pump();
     expect(state.quantityOf(product.id), 2);
+    // Bulk >> se 10 badhe, << se 10 ghate
+    await tester.tap(find.byIcon(Icons.keyboard_double_arrow_right));
+    await tester.pump();
+    expect(state.quantityOf(product.id), 12);
+    await tester.tap(find.byIcon(Icons.keyboard_double_arrow_left));
+    await tester.pump();
+    expect(state.quantityOf(product.id), 2);
+    expect(find.textContaining('Items'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.remove));
     await tester.pump();
     await tester.tap(find.byIcon(Icons.remove));
     await tester.pump();
     expect(state.quantityOf(product.id), 0);
-    expect(find.text('ADD TO CART'), findsOneWidget);
+    expect(find.text('ADD'), findsOneWidget);
     expect(find.text('View Cart'), findsNothing);
   });
 
@@ -119,5 +131,261 @@ void main() {
     await tester.pump();
     expect(find.text('Premium Cement'), findsNothing);
     expect(find.textContaining('Wall Putty'), findsWidgets);
+  });
+
+  test('variants: 15+ products par options, variant cart line alag banti hai',
+      () {
+    final AppState state = AppState();
+    final List<Product> withVariants =
+        state.products.where((Product p) => p.hasVariants).toList();
+    expect(withVariants.length, greaterThanOrEqualTo(15));
+    final Product cement = withVariants.first;
+    state.addToCart(cement, 2, cement.variants.first);
+    state.addToCart(cement, 1, cement.variants.last);
+    expect(state.cartItems.length, 2);
+    expect(state.quantityOf(cement.id), 3);
+    expect(state.cartSubtotal,
+        cement.variants.first.price * 2 + cement.variants.last.price);
+    expect(state.cartItems.first.variantLabel, isNotEmpty);
+  });
+
+  test('store hours: 8 AM - 10 PM open, baaki band', () {
+    expect(isStoreOpen(DateTime(2026, 12, 25, 9)), isTrue);
+    expect(isStoreOpen(DateTime(2026, 12, 25, 21, 59)), isTrue);
+    expect(isStoreOpen(DateTime(2026, 12, 25, 7, 59)), isFalse);
+    expect(isStoreOpen(DateTime(2026, 12, 25, 22)), isFalse);
+    expect(storeClosedMessage(DateTime(2026, 12, 25, 6)), contains('8:00 AM'));
+  });
+
+  testWidgets('variant ADD par sheet khulti hai, chunne par cart mein jata hai',
+      (WidgetTester tester) async {
+    final AppState state = AppState();
+    final Product product =
+        state.products.firstWhere((Product p) => p.hasVariants);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AnimatedBuilder(
+          animation: state,
+          builder: (BuildContext context, Widget? _) {
+            return Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 220,
+                  child: ProductCard(
+                    product: product,
+                    quantity: state.quantityOf(product.id),
+                    onTap: () {},
+                    onQuantityChanged: (int q) => state.setQuantity(product, q),
+                    onVariantSelected: (ProductVariant v) =>
+                        state.addToCart(product, 1, v),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    expect(find.text('${product.variants.length} options'), findsOneWidget);
+    await tester.tap(find.text('ADD'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pack size choose karo'), findsOneWidget);
+    await tester.tap(find.text(product.variants.last.label));
+    await tester.pumpAndSettle();
+    expect(state.quantityOf(product.id), 1);
+    expect(state.cartItems.single.variant?.id, product.variants.last.id);
+  });
+
+  testWidgets('home header: Deliver to, availability pill, Popular Categories',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final AppState state = AppState();
+    await tester.pumpWidget(
+        MaterialApp(home: HomeScreen(state: state, onOpenCategories: () {})));
+    await tester.pump();
+    expect(find.text('Deliver to'), findsOneWidget);
+    expect(find.text(state.site), findsWidgets);
+    expect(find.text(isStoreOpen() ? '30 min delivery' : 'Not Available'),
+        findsOneWidget);
+    expect(find.byIcon(Icons.mic_none), findsOneWidget);
+    for (int i = 0;
+        i < 6 && find.text('Popular Categories').evaluate().isEmpty;
+        i++) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+      await tester.pump();
+    }
+    expect(find.text('Popular Categories'), findsOneWidget);
+  });
+
+  testWidgets('bottom nav: Home, Category, Help, Profile aur Help screen',
+      (WidgetTester tester) async {
+    final AppState state = AppState();
+    await tester.pumpWidget(MaterialApp(home: MainShell(state: state)));
+    await tester.pump();
+    expect(find.text('Home'), findsWidgets);
+    expect(find.text('Category'), findsOneWidget);
+    expect(find.text('Help'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
+    await tester.tap(find.text('Help'));
+    await tester.pump();
+    expect(find.text('Call karo'), findsOneWidget);
+    expect(find.text('WhatsApp'), findsOneWidget);
+    expect(find.text('Email'), findsOneWidget);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -900));
+    await tester.pump();
+    expect(find.textContaining('minimum quantity'), findsWidgets);
+  });
+
+  testWidgets('category screen: Select product to add aur Suggest card',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(900, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final AppState state = AppState();
+    await tester.pumpWidget(MaterialApp(
+        home: CategoryDetailScreen(
+            state: state, category: state.categories.first)));
+    await tester.pump();
+    expect(find.text('Select product to add'), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -1600));
+    await tester.pump();
+    expect(find.text('Suggest a product'), findsOneWidget);
+  });
+
+  testWidgets('track order: map, Arriving pill, partner, items, price',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final AppState state = AppState();
+    final Product p = state.products.first;
+    final OrderModel order = OrderModel(
+      id: 'SPZ-9999',
+      title: p.name,
+      total: 720,
+      status: 'OUT_FOR_DELIVERY',
+      address: 'Lal Bazar',
+      dateLabel: 'Today',
+      itemTypes: 1,
+      items: <CartItem>[
+        CartItem(product: p, quantity: 2, variant: p.variants.last)
+      ],
+    );
+    await tester.pumpWidget(
+        MaterialApp(home: TrackOrderScreen(state: state, order: order)));
+    await tester.pump();
+    expect(find.textContaining('Arriving in'), findsOneWidget);
+    expect(find.textContaining('Delivery Partner'), findsOneWidget);
+    expect(find.byIcon(Icons.local_shipping), findsWidgets);
+    expect(find.byIcon(Icons.home), findsWidgets);
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.textContaining('Arriving in'), findsOneWidget);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -1600));
+    await tester.pump();
+    expect(find.text('Instant Delivery'), findsOneWidget);
+    expect(find.text(p.variants.last.label), findsWidgets);
+  });
+
+  testWidgets('checkout payment modes: COD, UPI, Card, Bank Transfer',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(900, 2800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final AppState state = AppState();
+    state.addToCart(state.products.first, 1);
+    await tester.pumpWidget(MaterialApp(home: CheckoutScreen(state: state)));
+    await tester.pump();
+    await tester.drag(find.byType(ListView).first, const Offset(0, -1800));
+    await tester.pump();
+    expect(find.text('Cash on Delivery (COD)'), findsOneWidget);
+    expect(find.text('UPI'), findsOneWidget);
+    expect(find.text('Card'), findsOneWidget);
+    expect(find.text('Bank Transfer'), findsOneWidget);
+    expect(find.textContaining('secure'), findsOneWidget);
+    expect(find.textContaining('Proceed to Pay'), findsOneWidget);
+  });
+
+  test('demo suppliers 8+, photo/distance/rating/category ke saath', () {
+    final AppState state = AppState();
+    expect(state.suppliers.length, greaterThanOrEqualTo(8));
+    for (final Supplier s in state.suppliers) {
+      expect(s.imageUrl, isNotEmpty, reason: s.name);
+      expect(s.categories, isNotEmpty, reason: s.name);
+      expect(s.distanceKm, greaterThan(0));
+      expect(s.deliveryMins, greaterThan(0));
+    }
+    // Product par supplier distance
+    expect(state.products.first.supplierDistanceKm, greaterThan(0));
+    expect(state.products.first.supplierName, isNotEmpty);
+  });
+
+  testWidgets('home par Nearby Suppliers horizontal section dikhta hai',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final AppState state = AppState();
+    await tester.pumpWidget(
+        MaterialApp(home: HomeScreen(state: state, onOpenCategories: () {})));
+    await tester.pump();
+    for (int i = 0;
+        i < 6 && find.text('Nearby Suppliers').evaluate().isEmpty;
+        i++) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+      await tester.pump();
+    }
+    expect(find.text('Nearby Suppliers'), findsOneWidget);
+    expect(find.text('See All →'), findsWidgets);
+    // Sabse nazdeek supplier pehle
+    expect(find.text('Apex Plywood House'), findsOneWidget);
+    expect(find.textContaining('800 m'), findsWidgets);
+  });
+
+  testWidgets('nearby screen: map pins, toggle, filters, list',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final AppState state = AppState();
+    await tester
+        .pumpWidget(MaterialApp(home: NearbySuppliersScreen(state: state)));
+    await tester.pump();
+    expect(find.text('Nearby Suppliers'), findsOneWidget);
+    expect(find.textContaining('Aap •'), findsOneWidget);
+    expect(find.byIcon(Icons.storefront), findsWidgets);
+    expect(find.text('Open Now'), findsWidgets);
+    expect(find.text('Top Rated'), findsOneWidget);
+    expect(find.text('Fastest'), findsOneWidget);
+    // List toggle
+    await tester.tap(find.text('List'));
+    await tester.pump();
+    expect(find.textContaining('Aap •'), findsNothing);
+    // Open Now filter: band supplier gayab
+    await tester.tap(find.text('Open Now').first);
+    await tester.pump();
+    await tester.drag(find.byType(ListView).first, const Offset(0, -1200));
+    await tester.pump();
+    expect(find.text('Singh Building Mart'), findsNothing);
+  });
+
+  testWidgets('supplier detail: photo, timing, call/directions, products',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final AppState state = AppState();
+    await tester.pumpWidget(MaterialApp(
+        home: SupplierDetailScreen(
+            state: state, supplier: state.suppliers.first)));
+    await tester.pump();
+    expect(find.text('Call karo'), findsOneWidget);
+    expect(find.text('Directions'), findsOneWidget);
+    expect(find.textContaining('km away'), findsOneWidget);
+    expect(find.textContaining('Subah 8'), findsWidgets);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -900));
+    await tester.pump();
+    expect(find.text('ADD'), findsWidgets);
   });
 }

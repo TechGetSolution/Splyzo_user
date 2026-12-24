@@ -1,8 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'app_state.dart';
 import 'models.dart';
 import 'screens_features.dart';
+import 'screens_help.dart';
+import 'screens_shop.dart' show openCart;
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -104,8 +108,18 @@ class CartScreen extends StatelessWidget {
                                           fontWeight: FontWeight.w800,
                                           color: AppColors.textDark),
                                     ),
+                                    if (item
+                                        .variantLabel.isNotEmpty) ...<Widget>[
+                                      const SizedBox(height: 4),
+                                      SmallBadge(
+                                          label: item.variantLabel,
+                                          bg: const Color(0xFFFFEFE0),
+                                          fg: AppColors.orange,
+                                          icon: Icons.inventory_2_outlined),
+                                    ],
+                                    const SizedBox(height: 4),
                                     Text(
-                                      '${item.quantity} ${item.product.unit} × ${money(item.product.price)}',
+                                      '${item.quantity} ${item.unitLabel} × ${money(item.unitPrice)}',
                                       style: const TextStyle(
                                           fontSize: 12,
                                           color: AppColors.textGrey),
@@ -123,13 +137,13 @@ class CartScreen extends StatelessWidget {
                               QuantityStepper(
                                 quantity: item.quantity,
                                 onChanged: (int v) =>
-                                    state.setQuantity(item.product, v),
+                                    state.setCartItemQuantity(item, v),
                               ),
                             ],
                           ),
                         );
                       }),
-                      const SectionTitle(title: 'Price breakdown'),
+                      const SectionTitle(title: 'Price Details'),
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
@@ -144,9 +158,23 @@ class CartScreen extends StatelessWidget {
                             const SizedBox(height: 10),
                             _priceRow('Delivery charge', 'Calculated later'),
                             const Divider(height: 28),
-                            _priceRow(
-                                'Estimated total', money(state.cartSubtotal),
+                            _priceRow('Total', money(state.cartSubtotal),
                                 bold: true),
+                            const SizedBox(height: 12),
+                            const Row(children: <Widget>[
+                              SmallBadge(
+                                  label: 'Instant Delivery',
+                                  bg: Color(0xFFFFEFE0),
+                                  fg: AppColors.orange,
+                                  icon: Icons.bolt),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text('30 minute mein site par delivery',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textGrey)),
+                              ),
+                            ]),
                           ],
                         ),
                       ),
@@ -250,7 +278,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   late final TextEditingController _address;
   late final TextEditingController _name;
   late final TextEditingController _phone;
-  String _payment = 'UPI / Online Payment';
+  String _payment = 'Cash on Delivery (COD)';
   bool _placing = false;
   String _deliveryOption = 'EXPRESS';
   DateTime? _scheduledAt;
@@ -504,21 +532,40 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           fontWeight: FontWeight.w700,
                           fontSize: 13)),
                 ),
-              const SectionTitle(title: 'Payment method'),
-              ...<String>[
-                'UPI / Online Payment',
-                'Cash on Delivery',
-                'Card',
-              ].map((String method) {
+              const SectionTitle(title: 'Payment Modes'),
+              ...<List<dynamic>>[
+                <dynamic>[
+                  'Cash on Delivery (COD)',
+                  Icons.payments_outlined,
+                  'Material milne par cash do'
+                ],
+                <dynamic>[
+                  'UPI',
+                  Icons.account_balance_wallet_outlined,
+                  'GPay / PhonePe / Paytm'
+                ],
+                <dynamic>[
+                  'Card',
+                  Icons.credit_card_outlined,
+                  'Debit / Credit card'
+                ],
+                <dynamic>[
+                  'Bank Transfer',
+                  Icons.account_balance_outlined,
+                  'NEFT / IMPS se seedha transfer'
+                ],
+              ].map((List<dynamic> mode) {
+                final String method = mode[0] as String;
                 final bool selected = _payment == method;
                 return InkWell(
                   onTap: () => setState(() => _payment = method),
                   borderRadius: BorderRadius.circular(14),
-                  child: Container(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: selected ? const Color(0xFFFFF8EC) : Colors.white,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: selected ? AppColors.orange : AppColors.border,
@@ -527,30 +574,55 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     ),
                     child: Row(
                       children: <Widget>[
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                              color: AppColors.lightBlue,
+                              borderRadius: BorderRadius.circular(12)),
+                          child: Icon(mode[1] as IconData,
+                              color: AppColors.navy, size: 22),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(method,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.textDark)),
+                              Text(mode[2] as String,
+                                  style: const TextStyle(
+                                      fontSize: 12, color: AppColors.textGrey)),
+                            ],
+                          ),
+                        ),
                         Icon(
                           selected
-                              ? Icons.radio_button_checked
+                              ? Icons.check_circle
                               : Icons.radio_button_unchecked,
                           color:
                               selected ? AppColors.orange : AppColors.textGrey,
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          method,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textDark,
-                          ),
                         ),
                       ],
                     ),
                   ),
                 );
               }),
-              const Text(
-                'Available payment methods checkout setup par depend karte hain.',
-                style: TextStyle(color: AppColors.textGrey, fontSize: 12),
-              ),
+              const Row(children: <Widget>[
+                Icon(Icons.lock_outline, size: 16, color: AppColors.green),
+                SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'All payment methods are secure • 100% Safe payment',
+                    style: TextStyle(
+                        color: AppColors.green,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ]),
               const SectionTitle(title: 'Order summary'),
               Container(
                 padding: const EdgeInsets.all(16),
@@ -618,7 +690,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
           child: PrimaryButton(
-            label: 'Review & Place Order →',
+            label: 'Proceed to Pay →',
             loading: _placing,
             onPressed: _placeOrder,
           ),
@@ -942,9 +1014,54 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 }
 
-// ---------------- Track Order ----------------
+// ---------------- Track Order (advance live map) ----------------
+//
+// NOTE (real GPS ke liye jagah): Abhi ye demo simulation hai - truck
+// order status ke hisaab se route par aage badhta hai. Real launch par
+// yahan Google Maps SDK + delivery partner ki live GPS location
+// (backend websocket/Firebase se) jodein: _routePoints ki jagah asli
+// lat/lng route aur truck position live location se aayegi, ETA bhi
+// Maps Directions API se milega. UI (pill, partner card, items) waisa
+// hi rahega, sirf _LiveRouteMap widget badalna hoga.
 
-class TrackOrderScreen extends StatelessWidget {
+/// Route ke normalized points (0..1), store se ghar tak.
+const List<Offset> _routePoints = <Offset>[
+  Offset(0.10, 0.82),
+  Offset(0.10, 0.55),
+  Offset(0.32, 0.55),
+  Offset(0.32, 0.34),
+  Offset(0.58, 0.34),
+  Offset(0.58, 0.52),
+  Offset(0.80, 0.52),
+  Offset(0.80, 0.24),
+];
+
+/// Route par progress (0..1) par truck ki position.
+Offset _pointOnRoute(double progress) {
+  final double total = _routeLength();
+  double target = total * progress.clamp(0.0, 1.0);
+  for (int i = 0; i < _routePoints.length - 1; i++) {
+    final Offset a = _routePoints[i];
+    final Offset b = _routePoints[i + 1];
+    final double seg = (b - a).distance;
+    if (target <= seg) {
+      final double t = seg == 0 ? 0 : target / seg;
+      return Offset(a.dx + (b.dx - a.dx) * t, a.dy + (b.dy - a.dy) * t);
+    }
+    target -= seg;
+  }
+  return _routePoints.last;
+}
+
+double _routeLength() {
+  double total = 0;
+  for (int i = 0; i < _routePoints.length - 1; i++) {
+    total += (_routePoints[i + 1] - _routePoints[i]).distance;
+  }
+  return total;
+}
+
+class TrackOrderScreen extends StatefulWidget {
   final AppState state;
   final OrderModel order;
   const TrackOrderScreen({
@@ -952,6 +1069,34 @@ class TrackOrderScreen extends StatelessWidget {
     required this.state,
     required this.order,
   });
+
+  @override
+  State<TrackOrderScreen> createState() => _TrackOrderScreenState();
+}
+
+class _TrackOrderScreenState extends State<TrackOrderScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _sim;
+
+  OrderModel get order => widget.order;
+
+  /// Status ke hisaab se truck kahan se shuru hoga.
+  double get _baseProgress {
+    switch (order.status) {
+      case 'PLACED':
+        return 0.06;
+      case 'CONFIRMED':
+        return 0.28;
+      case 'PACKED':
+        return 0.45;
+      case 'OUT_FOR_DELIVERY':
+        return 0.62;
+      case 'DELIVERED':
+        return 1.0;
+      default:
+        return 0.06;
+    }
+  }
 
   int get _currentStep {
     switch (order.status) {
@@ -970,13 +1115,45 @@ class TrackOrderScreen extends StatelessWidget {
   }
 
   @override
+  void initState() {
+    super.initState();
+    // Demo simulation: truck dheere-dheere route par aage badhta hai,
+    // phir loop hota hai taaki live feel bana rahe.
+    _sim =
+        AnimationController(vsync: this, duration: const Duration(seconds: 24));
+    if (order.status != 'DELIVERED' && order.status != 'CANCELLED') {
+      _sim.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _sim.dispose();
+    super.dispose();
+  }
+
+  double get _progress {
+    if (order.status == 'DELIVERED') return 1.0;
+    final double span = math.min(0.34, 1.0 - _baseProgress);
+    return (_baseProgress + _sim.value * span).clamp(0.0, 0.98);
+  }
+
+  int get _etaMins {
+    if (order.status == 'DELIVERED') return 0;
+    final int mins = ((1 - _progress) * 30).ceil();
+    return mins < 2 ? 2 : mins;
+  }
+
+  @override
   Widget build(BuildContext context) {
     const List<List<String>> steps = <List<String>>[
       <String>['Order placed', 'Request sent successfully'],
       <String>['Supplier confirmed', 'Materials assigned for packing'],
-      <String>['Out for delivery', 'Awaiting dispatch update'],
-      <String>['Delivered', 'Delivery confirmation pending'],
+      <String>['Out for delivery', 'Truck site ki taraf nikal gaya'],
+      <String>['Delivered', 'Material site par pahuncha'],
     ];
+    final bool cancelled = order.status == 'CANCELLED';
+    final bool delivered = order.status == 'DELIVERED';
     return Scaffold(
       appBar: AppBar(title: const Text('Track Order')),
       body: ResponsiveBody(
@@ -984,38 +1161,92 @@ class TrackOrderScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.only(top: 16, bottom: 32),
           children: <Widget>[
+            // ---- Live map ----
+            AnimatedBuilder(
+              animation: _sim,
+              builder: (BuildContext context, Widget? _) {
+                final double progress = _progress;
+                return Column(
+                  children: <Widget>[
+                    _ArrivingPill(
+                      delivered: delivered,
+                      cancelled: cancelled,
+                      etaMins: _etaMins,
+                      progress: progress,
+                      address: order.address,
+                    ),
+                    const SizedBox(height: 12),
+                    _LiveRouteMap(progress: progress, delivered: delivered),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: <Widget>[
+                        _mapLegend(
+                            Icons.storefront, 'Supplier', AppColors.navy),
+                        _mapLegend(
+                            Icons.local_shipping, 'Truck', AppColors.orange),
+                        _mapLegend(Icons.home, 'Aapki site', AppColors.green),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 16),
+            // ---- Delivery partner ----
             Container(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.lightBlue,
+                color: AppColors.navy,
                 borderRadius: BorderRadius.circular(18),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: <Widget>[
-                  Text(
-                    'ORDER #${order.id}',
-                    style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textGrey,
-                        fontWeight: FontWeight.w700),
+                  const CircleAvatar(
+                    radius: 26,
+                    backgroundColor: AppColors.orange,
+                    child: Icon(Icons.person, color: Colors.white, size: 28),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    order.status == 'DELIVERED'
-                        ? 'Delivered'
-                        : order.status == 'CANCELLED'
-                            ? 'Order cancelled'
-                            : 'On its way to you',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                      color: AppColors.navy,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          delivered
+                              ? 'Delivery complete ho gayi'
+                              : 'Delivery Partner: Ramesh Kumar',
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 15.5),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          delivered
+                              ? 'Order #${order.id} • ${order.address}'
+                              : 'Truck No. DL-1L 4521 • Order #${order.id}',
+                          style: const TextStyle(
+                              color: Colors.white70, fontSize: 12.5),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  const Text('Estimated delivery pending',
-                      style: TextStyle(color: AppColors.textGrey)),
+                  Material(
+                    color: AppColors.orange,
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                              content: Text(
+                                  'Demo mode: real call launch par delivery partner ke number se judegi')),
+                        );
+                      },
+                      icon: const Icon(Icons.call, color: Colors.white),
+                      tooltip: 'Delivery partner ko call karo',
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -1029,8 +1260,8 @@ class TrackOrderScreen extends StatelessWidget {
               ),
               child: Column(
                 children: List<Widget>.generate(steps.length, (int i) {
-                  final bool done =
-                      i <= _currentStep && order.status != 'CANCELLED';
+                  final bool done = i <= _currentStep && !cancelled;
+                  final bool current = i == _currentStep && !delivered;
                   return Padding(
                     padding:
                         EdgeInsets.only(bottom: i == steps.length - 1 ? 0 : 22),
@@ -1046,12 +1277,21 @@ class TrackOrderScreen extends StatelessWidget {
                                 ? const Color(0xFFE2F5E9)
                                 : AppColors.background,
                             border: Border.all(
-                              color: done ? AppColors.green : AppColors.border,
+                              color: current
+                                  ? AppColors.orange
+                                  : done
+                                      ? AppColors.green
+                                      : AppColors.border,
+                              width: current ? 2.2 : 1,
                             ),
                           ),
                           child: done
-                              ? const Icon(Icons.check,
-                                  size: 18, color: AppColors.green)
+                              ? Icon(
+                                  current ? Icons.local_shipping : Icons.check,
+                                  size: 17,
+                                  color: current
+                                      ? AppColors.orange
+                                      : AppColors.green)
                               : Center(
                                   child: Text('${i + 1}',
                                       style: const TextStyle(
@@ -1082,56 +1322,477 @@ class TrackOrderScreen extends StatelessWidget {
                             ],
                           ),
                         ),
+                        if (current && !cancelled)
+                          const SmallBadge(
+                              label: 'LIVE',
+                              bg: Color(0xFFFFEFE0),
+                              fg: AppColors.orange,
+                              icon: Icons.bolt),
                       ],
                     ),
                   );
                 }),
               ),
             ),
-            const SectionTitle(title: 'Delivery site'),
+            const SectionTitle(title: 'Order items'),
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: AppColors.border),
               ),
-              child: Row(
+              child: Column(
                 children: <Widget>[
-                  const Icon(Icons.location_on, color: AppColors.orange),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(order.address,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.textDark)),
-                        const Text('Selected construction site',
+                  if (order.items.isEmpty)
+                    Row(children: <Widget>[
+                      Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                            color: AppColors.lightBlue,
+                            borderRadius: BorderRadius.circular(12)),
+                        child: const Icon(Icons.inventory_2_outlined,
+                            color: AppColors.navy),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(order.title,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.textDark)),
+                            Text('${order.itemTypes} product types',
+                                style: const TextStyle(
+                                    fontSize: 12, color: AppColors.textGrey)),
+                          ],
+                        ),
+                      ),
+                      Text(money(order.total),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.navy)),
+                    ])
+                  else
+                    ...order.items.map((CartItem item) => Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Row(children: <Widget>[
+                            SizedBox(
+                              width: 52,
+                              child: ProductVisual(
+                                  product: item.product, height: 52),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(item.product.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          color: AppColors.textDark)),
+                                  if (item.variantLabel.isNotEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 3),
+                                      child: SmallBadge(
+                                          label: item.variantLabel,
+                                          bg: const Color(0xFFFFEFE0),
+                                          fg: AppColors.orange),
+                                    ),
+                                  Text(
+                                      '${item.quantity} ${item.unitLabel} × ${money(item.unitPrice)}',
+                                      style: const TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.textGrey)),
+                                ],
+                              ),
+                            ),
+                            Text(money(item.total),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    color: AppColors.navy)),
+                          ]),
+                        )),
+                ],
+              ),
+            ),
+            const SectionTitle(title: 'Price Details'),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                children: <Widget>[
+                  Row(children: <Widget>[
+                    const Expanded(child: Text('Items total')),
+                    Text(money(order.total),
+                        style: const TextStyle(fontWeight: FontWeight.w800)),
+                  ]),
+                  const SizedBox(height: 10),
+                  const Row(children: <Widget>[
+                    Expanded(child: Text('Delivery')),
+                    SmallBadge(
+                        label: 'Instant Delivery',
+                        bg: Color(0xFFFFEFE0),
+                        fg: AppColors.orange,
+                        icon: Icons.bolt),
+                  ]),
+                  const Divider(height: 28),
+                  Row(children: <Widget>[
+                    const Expanded(
+                        child: Text('Total',
                             style: TextStyle(
-                                fontSize: 12, color: AppColors.textGrey)),
-                      ],
+                                fontSize: 16, fontWeight: FontWeight.w900))),
+                    Text(money(order.total),
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w900)),
+                  ]),
+                  const SizedBox(height: 12),
+                  Row(children: <Widget>[
+                    const Icon(Icons.location_on,
+                        color: AppColors.orange, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text('Delivery site: ${order.address}',
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textDark)),
                     ),
-                  ),
+                  ]),
                 ],
               ),
             ),
             const SizedBox(height: 20),
-            OutlinedButton(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                      content: Text('Support jald hi aapse sampark karega')),
-                );
-              },
-              child: const Text('Contact Support'),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                    builder: (_) => HelpScreen(state: widget.state)),
+              ),
+              icon: const Icon(Icons.support_agent_outlined),
+              label: const Text('Contact Support'),
             ),
           ],
         ),
       ),
     );
   }
+
+  Widget _mapLegend(IconData icon, String label, Color color) {
+    return Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+      Icon(icon, size: 16, color: color),
+      const SizedBox(width: 5),
+      Text(label,
+          style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textGrey)),
+    ]);
+  }
+}
+
+/// "Arriving in X mins" pill, ETA countdown aur progress line ke saath.
+class _ArrivingPill extends StatelessWidget {
+  final bool delivered;
+  final bool cancelled;
+  final int etaMins;
+  final double progress;
+  final String address;
+  const _ArrivingPill({
+    required this.delivered,
+    required this.cancelled,
+    required this.etaMins,
+    required this.progress,
+    required this.address,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.navy,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 38,
+            height: 38,
+            decoration: const BoxDecoration(
+                color: AppColors.orange, shape: BoxShape.circle),
+            child: Icon(delivered ? Icons.check : Icons.local_shipping,
+                color: Colors.white, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  cancelled
+                      ? 'Order cancelled'
+                      : delivered
+                          ? 'Order delivered ho gaya'
+                          : 'Arriving in $etaMins mins',
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 15.5),
+                ),
+                const SizedBox(height: 5),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: cancelled ? 0 : progress,
+                    minHeight: 5,
+                    backgroundColor: Colors.white24,
+                    valueColor:
+                        const AlwaysStoppedAnimation<Color>(AppColors.orange),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(address,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        const TextStyle(color: Colors.white70, fontSize: 12)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            width: 38,
+            height: 38,
+            decoration: const BoxDecoration(
+                color: Colors.white, shape: BoxShape.circle),
+            child: const Icon(Icons.home, color: AppColors.navy, size: 20),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Map jaisa drawn route view: sadkein, blocks, park, route line,
+/// store pin, ghar pin aur animation ke saath badhta truck.
+class _LiveRouteMap extends StatelessWidget {
+  final double progress;
+  final bool delivered;
+  const _LiveRouteMap({required this.progress, required this.delivered});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 320,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.border),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(color: Colors.black12, blurRadius: 12, offset: Offset(0, 5))
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints c) {
+          final Offset truck = _pointOnRoute(progress);
+          final double tx = truck.dx * c.maxWidth;
+          final double ty = truck.dy * c.maxHeight;
+          final Offset home = _routePoints.last;
+          final Offset store = _routePoints.first;
+          return Stack(
+            children: <Widget>[
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _RouteMapPainter(progress: progress),
+                ),
+              ),
+              // Store pin
+              Positioned(
+                left: store.dx * c.maxWidth - 17,
+                top: store.dy * c.maxHeight - 34,
+                child: const _MapPin(
+                    icon: Icons.storefront, color: AppColors.navy),
+              ),
+              // Ghar / site pin
+              Positioned(
+                left: home.dx * c.maxWidth - 17,
+                top: home.dy * c.maxHeight - 34,
+                child: const _MapPin(icon: Icons.home, color: AppColors.green),
+              ),
+              // Truck (animation ke saath route par badhta hai)
+              Positioned(
+                left: tx - 24,
+                top: ty - 24,
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: AppColors.orange,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 3),
+                    boxShadow: const <BoxShadow>[
+                      BoxShadow(
+                          color: Colors.black38,
+                          blurRadius: 8,
+                          offset: Offset(0, 3))
+                    ],
+                  ),
+                  child: Icon(delivered ? Icons.check : Icons.local_shipping,
+                      color: Colors.white, size: 24),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _MapPin extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  const _MapPin({required this.icon, required this.color});
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 2.5),
+            boxShadow: const <BoxShadow>[
+              BoxShadow(
+                  color: Colors.black26, blurRadius: 6, offset: Offset(0, 3))
+            ],
+          ),
+          child: Icon(icon, color: Colors.white, size: 18),
+        ),
+        Container(width: 3, height: 10, color: color),
+      ],
+    );
+  }
+}
+
+class _RouteMapPainter extends CustomPainter {
+  final double progress;
+  const _RouteMapPainter({required this.progress});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    Offset at(Offset o) => Offset(o.dx * size.width, o.dy * size.height);
+    // Map background
+    canvas.drawRect(
+        Offset.zero & size, Paint()..color = const Color(0xFFEAF3E4));
+    // Blocks (buildings)
+    final Paint block = Paint()..color = const Color(0xFFDCE8D2);
+    final List<Rect> blocks = <Rect>[
+      Rect.fromLTWH(size.width * 0.03, size.height * 0.05, size.width * 0.20,
+          size.height * 0.16),
+      Rect.fromLTWH(size.width * 0.40, size.height * 0.06, size.width * 0.26,
+          size.height * 0.14),
+      Rect.fromLTWH(size.width * 0.16, size.height * 0.64, size.width * 0.20,
+          size.height * 0.22),
+      Rect.fromLTWH(size.width * 0.66, size.height * 0.64, size.width * 0.28,
+          size.height * 0.24),
+      Rect.fromLTWH(size.width * 0.86, size.height * 0.08, size.width * 0.11,
+          size.height * 0.20),
+    ];
+    for (final Rect r in blocks) {
+      canvas.drawRRect(
+          RRect.fromRectAndRadius(r, const Radius.circular(10)), block);
+    }
+    // Park
+    canvas.drawCircle(Offset(size.width * 0.90, size.height * 0.88),
+        size.width * 0.09, Paint()..color = const Color(0xFFBFE3B4));
+    canvas.drawCircle(Offset(size.width * 0.06, size.height * 0.30),
+        size.width * 0.07, Paint()..color = const Color(0xFFBFE3B4));
+    // Sadkein (roads grid)
+    final Paint road = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 13
+      ..strokeCap = StrokeCap.round;
+    final Paint roadEdge = Paint()
+      ..color = const Color(0xFFD5DECF)
+      ..strokeWidth = 15
+      ..strokeCap = StrokeCap.round;
+    final List<List<Offset>> roads = <List<Offset>>[
+      <Offset>[const Offset(0, 0.55), const Offset(1, 0.55)],
+      <Offset>[const Offset(0, 0.34), const Offset(1, 0.34)],
+      <Offset>[const Offset(0, 0.82), const Offset(1, 0.82)],
+      <Offset>[const Offset(0.10, 0), const Offset(0.10, 1)],
+      <Offset>[const Offset(0.32, 0), const Offset(0.32, 1)],
+      <Offset>[const Offset(0.58, 0), const Offset(0.58, 1)],
+      <Offset>[const Offset(0.80, 0), const Offset(0.80, 1)],
+      <Offset>[const Offset(0, 0.12), const Offset(1, 0.12)],
+    ];
+    for (final List<Offset> r in roads) {
+      canvas.drawLine(at(r[0]), at(r[1]), roadEdge);
+    }
+    for (final List<Offset> r in roads) {
+      canvas.drawLine(at(r[0]), at(r[1]), road);
+    }
+    // Poora route (halka)
+    final Path route = Path()
+      ..moveTo(at(_routePoints.first).dx, at(_routePoints.first).dy);
+    for (final Offset o in _routePoints.skip(1)) {
+      route.lineTo(at(o).dx, at(o).dy);
+    }
+    canvas.drawPath(
+        route,
+        Paint()
+          ..color = AppColors.navy.withValues(alpha: 0.25)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 6
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round);
+    // Tay kiya hua route (orange, truck tak)
+    final Path done = Path()
+      ..moveTo(at(_routePoints.first).dx, at(_routePoints.first).dy);
+    final double total = _routeLength();
+    double remaining = total * progress.clamp(0.0, 1.0);
+    for (int i = 0; i < _routePoints.length - 1 && remaining > 0; i++) {
+      final Offset a = _routePoints[i];
+      final Offset b = _routePoints[i + 1];
+      final double seg = (b - a).distance;
+      if (remaining >= seg) {
+        done.lineTo(at(b).dx, at(b).dy);
+        remaining -= seg;
+      } else {
+        final Offset end = _pointOnRoute(progress);
+        done.lineTo(at(end).dx, at(end).dy);
+        remaining = 0;
+      }
+    }
+    canvas.drawPath(
+        done,
+        Paint()
+          ..color = AppColors.orange
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 6
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round);
+    // Route dots
+    for (final Offset o in _routePoints) {
+      canvas.drawCircle(at(o), 4.5, Paint()..color = Colors.white);
+      canvas.drawCircle(at(o), 3, Paint()..color = AppColors.navy);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RouteMapPainter old) => old.progress != progress;
 }
 
 // ---------------- Profile ----------------
@@ -1213,6 +1874,9 @@ class ProfileScreen extends StatelessWidget {
                   children: <Widget>[
                     _quickCard(context, Icons.receipt_long_outlined,
                         'My Orders', onOpenOrders),
+                    const SizedBox(width: 12),
+                    _quickCard(context, Icons.shopping_cart_outlined, 'My Cart',
+                        () => openCart(context, state)),
                     const SizedBox(width: 12),
                     _quickCard(context, Icons.favorite_border, 'Saved', () {
                       ScaffoldMessenger.of(context).showSnackBar(
@@ -1306,9 +1970,9 @@ class ProfileScreen extends StatelessWidget {
                   context,
                   Icons.help_outline,
                   'Help & support',
-                  'FAQs and contact options',
-                  () => _infoDialog(context, 'Help & support',
-                      'Koi dikkat ho to supplier ya Splyzo support se sampark karein.'),
+                  'Call, WhatsApp, email aur FAQs',
+                  () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => HelpScreen(state: state))),
                 ),
                 _menuRow(
                   context,
