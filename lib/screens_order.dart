@@ -153,7 +153,7 @@ class CartScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: AppColors.lightBlue.withOpacity(0.6),
+                          color: AppColors.lightBlue.withValues(alpha: 0.6),
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: const Row(
@@ -1449,7 +1449,7 @@ class _BulkQuoteScreenState extends State<BulkQuoteScreen> {
                   padding: const EdgeInsets.symmetric(
                       horizontal: 16, vertical: 16),
                   decoration: BoxDecoration(
-                    color: AppColors.lightBlue.withOpacity(0.65),
+                    color: AppColors.lightBlue.withValues(alpha: 0.65),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: AppColors.border),
                   ),
