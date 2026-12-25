@@ -109,8 +109,8 @@ Future<void> showLocationPermissionSheet(
                   onPressed: () => Navigator.of(sheetContext).pop(true),
                   icon: const Icon(Icons.my_location),
                   label: const Text('Location Allow Karo',
-                      style: TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w900)),
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
                 ),
               ),
               const SizedBox(height: 8),
@@ -637,10 +637,15 @@ class HomeScreen extends StatelessWidget {
                         return ProductCard(
                           product: p,
                           onTap: () => openProduct(context, state, p),
-                          quantity: state.quantityOf(p.id),
-                          onQuantityChanged: (int q) => state.setQuantity(p, q),
+                          quantity: state.displayQuantity(p),
+                          onQuantityChanged: (int q) =>
+                              state.setQuantity(p, q, state.displayVariant(p)),
                           onVariantSelected: (ProductVariant v) =>
                               state.addToCart(p, 1, v),
+                          selectedVariant: state.displayVariant(p),
+                          quantityForVariant: (ProductVariant v) =>
+                              state.quantityOfVariant(p.id, v),
+                          otherVariantQuantity: state.otherVariantQuantity(p),
                         );
                       },
                     );
@@ -748,9 +753,14 @@ class HomeScreen extends StatelessWidget {
             return ProductCard(
               product: p,
               onTap: () => openProduct(context, state, p),
-              quantity: state.quantityOf(p.id),
-              onQuantityChanged: (int q) => state.setQuantity(p, q),
+              quantity: state.displayQuantity(p),
+              onQuantityChanged: (int q) =>
+                  state.setQuantity(p, q, state.displayVariant(p)),
               onVariantSelected: (ProductVariant v) => state.addToCart(p, 1, v),
+              selectedVariant: state.displayVariant(p),
+              quantityForVariant: (ProductVariant v) =>
+                  state.quantityOfVariant(p.id, v),
+              otherVariantQuantity: state.otherVariantQuantity(p),
             );
           },
         );
@@ -1059,9 +1069,11 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
       return true;
     }).toList();
     if (_filter == 'Price: low to high') {
-      list.sort((Product a, Product b) => a.price.compareTo(b.price));
+      list.sort((Product a, Product b) => (a.defaultVariant?.price ?? a.price)
+          .compareTo(b.defaultVariant?.price ?? b.price));
     } else if (_filter == 'Price: high to low') {
-      list.sort((Product a, Product b) => b.price.compareTo(a.price));
+      list.sort((Product a, Product b) => (b.defaultVariant?.price ?? b.price)
+          .compareTo(a.defaultVariant?.price ?? a.price));
     } else if (_filter == 'Discount') {
       list.sort((Product a, Product b) =>
           b.discountPercent.compareTo(a.discountPercent));
@@ -1472,14 +1484,22 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                                         return ProductCard(
                                           product: p,
                                           showSupplier: false,
-                                          quantity: state.quantityOf(p.id),
+                                          quantity: state.displayQuantity(p),
                                           onTap: () =>
                                               openProduct(context, state, p),
                                           onQuantityChanged: (int q) =>
-                                              state.setQuantity(p, q),
+                                              state.setQuantity(p, q,
+                                                  state.displayVariant(p)),
                                           onVariantSelected:
                                               (ProductVariant v) =>
                                                   state.addToCart(p, 1, v),
+                                          selectedVariant:
+                                              state.displayVariant(p),
+                                          quantityForVariant:
+                                              (ProductVariant v) => state
+                                                  .quantityOfVariant(p.id, v),
+                                          otherVariantQuantity:
+                                              state.otherVariantQuantity(p),
                                         );
                                       },
                                     ),
@@ -1549,12 +1569,16 @@ class ProductListScreen extends StatelessWidget {
                           final Product p = products[i];
                           return ProductCard(
                             product: p,
-                            quantity: state.quantityOf(p.id),
+                            quantity: state.displayQuantity(p),
                             onTap: () => openProduct(context, state, p),
-                            onQuantityChanged: (int q) =>
-                                state.setQuantity(p, q),
+                            onQuantityChanged: (int q) => state.setQuantity(
+                                p, q, state.displayVariant(p)),
                             onVariantSelected: (ProductVariant v) =>
                                 state.addToCart(p, 1, v),
+                            selectedVariant: state.displayVariant(p),
+                            quantityForVariant: (ProductVariant v) =>
+                                state.quantityOfVariant(p.id, v),
+                            otherVariantQuantity: state.otherVariantQuantity(p),
                           );
                         },
                       );
@@ -1650,8 +1674,7 @@ class _NearbySuppliersScreenState extends State<NearbySuppliersScreen> {
                         height: 20,
                         child: CircularProgressIndicator(strokeWidth: 2.4))
                     : const Icon(Icons.my_location, color: AppColors.orange),
-                onPressed: () =>
-                    requestLocationWithFeedback(context, state),
+                onPressed: () => requestLocationWithFeedback(context, state),
               ),
               Padding(
                 padding: const EdgeInsets.only(right: 12),
@@ -2291,10 +2314,15 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
                       return ProductRow(
                         product: p,
                         onTap: () => openProduct(context, state, p),
-                        quantity: state.quantityOf(p.id),
-                        onQuantityChanged: (int q) => state.setQuantity(p, q),
+                        quantity: state.displayQuantity(p),
+                        onQuantityChanged: (int q) =>
+                            state.setQuantity(p, q, state.displayVariant(p)),
                         onVariantSelected: (ProductVariant v) =>
                             state.addToCart(p, 1, v),
+                        selectedVariant: state.displayVariant(p),
+                        quantityForVariant: (ProductVariant v) =>
+                            state.quantityOfVariant(p.id, v),
+                        otherVariantQuantity: state.otherVariantQuantity(p),
                       );
                     }),
                 ] else if (_tab == 'About store') ...<Widget>[
@@ -2400,9 +2428,11 @@ class _SearchScreenState extends State<SearchScreen> {
       return true;
     }).toList();
     if (_filter == 'Price: low to high') {
-      list.sort((Product a, Product b) => a.price.compareTo(b.price));
+      list.sort((Product a, Product b) => (a.defaultVariant?.price ?? a.price)
+          .compareTo(b.defaultVariant?.price ?? b.price));
     } else if (_filter == 'Price: high to low') {
-      list.sort((Product a, Product b) => b.price.compareTo(a.price));
+      list.sort((Product a, Product b) => (b.defaultVariant?.price ?? b.price)
+          .compareTo(a.defaultVariant?.price ?? a.price));
     }
     return list;
   }
@@ -2470,10 +2500,15 @@ class _SearchScreenState extends State<SearchScreen> {
                     return ProductRow(
                       product: p,
                       onTap: () => openProduct(context, state, p),
-                      quantity: state.quantityOf(p.id),
-                      onQuantityChanged: (int q) => state.setQuantity(p, q),
+                      quantity: state.displayQuantity(p),
+                      onQuantityChanged: (int q) =>
+                          state.setQuantity(p, q, state.displayVariant(p)),
                       onVariantSelected: (ProductVariant v) =>
                           state.addToCart(p, 1, v),
+                      selectedVariant: state.displayVariant(p),
+                      quantityForVariant: (ProductVariant v) =>
+                          state.quantityOfVariant(p.id, v),
+                      otherVariantQuantity: state.otherVariantQuantity(p),
                     );
                   }),
                 const SectionTitle(title: 'Browse more categories'),
@@ -2526,22 +2561,22 @@ class ProductDetailScreen extends StatefulWidget {
 }
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
-  int _qty = 1;
   bool _saved = false;
   ProductVariant? _variant;
 
   @override
   void initState() {
     super.initState();
-    if (widget.product.hasVariants) {
-      _variant = widget.product.variants.firstWhere(
-        (ProductVariant v) => v.price == widget.product.price,
-        orElse: () => widget.product.variants.first,
-      );
-    }
+    // Wahi pack khule jo card par dikh raha tha / cart mein hai,
+    // taaki quantity har screen par ek hi dikhe.
+    _variant = widget.state.displayVariant(widget.product);
   }
 
   double get _unitPrice => _variant?.price ?? widget.product.price;
+
+  /// Selected pack ki cart quantity — stepper hamesha yahi dikhata hai.
+  int get _cartQty =>
+      widget.state.quantityOfVariant(widget.product.id, _variant);
 
   @override
   Widget build(BuildContext context) {
@@ -2708,6 +2743,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w900,
                                       color: AppColors.textDark)),
+                              if (widget.state.quantityOfVariant(p.id, v) >
+                                  0) ...<Widget>[
+                                const SizedBox(height: 4),
+                                SmallBadge(
+                                    label:
+                                        'Cart: ${widget.state.quantityOfVariant(p.id, v)}',
+                                    bg: AppColors.navy,
+                                    fg: Colors.white),
+                              ],
                               const SizedBox(height: 2),
                               Text(money(v.price),
                                   style: const TextStyle(
@@ -2731,25 +2775,32 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Row(
-                  children: <Widget>[
-                    QuantityStepper(
-                      quantity: _qty,
-                      onChanged: (int v) {
-                        if (v >= 1) setState(() => _qty = v);
-                      },
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        widget.state.quantityOf(p.id) > 0
-                            ? 'Cart mein pehle se ${widget.state.quantityOf(p.id)} hai. Ye quantity uske upar aur judegi.'
-                            : 'Quantity 1 se start hoti hai.',
-                        style: const TextStyle(color: AppColors.textGrey),
+                if (_cartQty > 0)
+                  Row(
+                    children: <Widget>[
+                      QuantityStepper(
+                        quantity: _cartQty,
+                        onChanged: (int v) => widget.state
+                            .setQuantity(p, v < 0 ? 0 : v, _variant),
                       ),
-                    ),
-                  ],
-                ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          '${_variant?.label ?? ''} cart mein hai • '
+                          '${money(_unitPrice * _cartQty)}'
+                          '${widget.state.otherVariantQuantity(p) > 0 && _variant?.id == widget.state.displayVariant(p)?.id ? ' • dusra pack cart mein: ${widget.state.otherVariantQuantity(p)}' : ''}',
+                          style: const TextStyle(color: AppColors.textGrey),
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  Text(
+                    p.hasVariants
+                        ? 'Pack size choose karke neeche Add to Cart dabao.'
+                        : 'Neeche Add to Cart dabao.',
+                    style: const TextStyle(color: AppColors.textGrey),
+                  ),
                 const SizedBox(height: 20),
                 Text(
                   p.description,
@@ -2774,18 +2825,16 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                   child: PrimaryButton(
-                    label: p.inStock
-                        ? (widget.state.quantityOf(p.id) > 0
-                            ? '$_qty aur Add karo • ${money(_unitPrice * _qty)} →'
-                            : 'Add to Cart • ${money(_unitPrice * _qty)} →')
-                        : 'Out of Stock',
-                    onPressed: p.inStock
-                        ? () {
-                            widget.state.addToCart(p, _qty, _variant);
-                            showAddedSnackBar(context, p);
-                            Navigator.of(context).pop();
-                          }
-                        : null,
+                    label: !p.inStock
+                        ? 'Out of Stock'
+                        : (_cartQty > 0
+                            ? 'View Cart • ${money(widget.state.cartSubtotal)} →'
+                            : 'Add to Cart • ${money(_unitPrice)} →'),
+                    onPressed: !p.inStock
+                        ? null
+                        : (_cartQty > 0
+                            ? () => openCart(context, widget.state)
+                            : () => widget.state.addToCart(p, 1, _variant)),
                   ),
                 ),
               ),

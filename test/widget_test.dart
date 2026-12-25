@@ -478,8 +478,7 @@ void main() {
       expect(sup.longitude, isNotNull);
       expect(
           sup.distanceKm,
-          closeTo(
-              haversineKm(28.6139, 77.2090, sup.latitude!, sup.longitude!),
+          closeTo(haversineKm(28.6139, 77.2090, sup.latitude!, sup.longitude!),
               0.02));
     }
     // Items: sabse paas wale supplier ka product sabse pehle,
@@ -544,8 +543,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final AppState state = AppState();
-    await tester
-        .pumpWidget(MaterialApp(home: CategoriesScreen(state: state)));
+    await tester.pumpWidget(MaterialApp(home: CategoriesScreen(state: state)));
     await tester.pump();
     // Pehli row mein Cement sabse pehle, Adhesive nahi
     final Offset cementPos = tester.getTopLeft(find.text('Cement').first);
@@ -573,5 +571,128 @@ void main() {
         paintProducts.map((Product p) => p.imageUrl).toList();
     expect(pPhotos.toSet().length, greaterThanOrEqualTo(4),
         reason: 'Paint products mein kam se kam 4 alag photos');
+  });
+
+  test('quantity sync: display variant aur total hamesha match', () {
+    final AppState state = AppState();
+    final Product cement =
+        state.products.firstWhere((Product p) => p.id == 'p1');
+    final ProductVariant small = cement.variants.first; // 25 kg, 195
+    final ProductVariant big = cement.variants.last; // 50 kg, 360
+    // Card par default pack wahi jiska price card par hai (50 kg, 360)
+    expect(state.displayVariant(cement)?.id, big.id);
+    expect(state.displayQuantity(cement), 0);
+    // Sheet se 25 kg chuna to card par wahi pack/price dikhega
+    state.addToCart(cement, 2, small);
+    expect(state.displayVariant(cement)?.id, small.id);
+    expect(state.displayQuantity(cement), 2);
+    expect(state.cartSubtotal, 390);
+    expect(state.displayVariant(cement)!.price * state.displayQuantity(cement),
+        state.cartSubtotal);
+    // Dusra pack bhi cart mein ho to alag track, note ke liye count
+    state.addToCart(cement, 1, big);
+    expect(state.quantityOfVariant(cement.id, small), 2);
+    expect(state.quantityOfVariant(cement.id, big), 1);
+    expect(state.otherVariantQuantity(cement), 2);
+    expect(state.cartSubtotal, 390 + 360);
+    // Quantity 0 karne par woh line cart se hat jati hai
+    state.setQuantity(cement, 0, big);
+    expect(state.quantityOfVariant(cement.id, big), 0);
+    expect(state.displayVariant(cement)?.id, small.id);
+    expect(state.displayQuantity(cement), 2);
+  });
+
+  testWidgets('home se quantity 2, detail par bhi 2; stepper cart update kare',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final AppState state = AppState();
+    final Product cement =
+        state.products.firstWhere((Product p) => p.id == 'p1');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AnimatedBuilder(
+          animation: state,
+          builder: (BuildContext context, Widget? _) {
+            return Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 260,
+                  height: 380,
+                  child: ProductCard(
+                    product: cement,
+                    quantity: state.displayQuantity(cement),
+                    selectedVariant: state.displayVariant(cement),
+                    quantityForVariant: (ProductVariant v) =>
+                        state.quantityOfVariant(cement.id, v),
+                    otherVariantQuantity: state.otherVariantQuantity(cement),
+                    onTap: () => openProduct(context, state, cement),
+                    onQuantityChanged: (int q) => state.setQuantity(
+                        cement, q, state.displayVariant(cement)),
+                    onVariantSelected: (ProductVariant v) =>
+                        state.addToCart(cement, 1, v),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    // Card par default pack ka naam + price
+    expect(find.textContaining('50 kg Bag'), findsOneWidget);
+    expect(find.text('₹360'), findsOneWidget);
+    // ADD -> sheet se 25 kg chuno
+    await tester.tap(find.text('ADD'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('25 kg Bag'));
+    await tester.pumpAndSettle();
+    // Card ab 25 kg pack ka price dikhata hai, quantity 1
+    expect(find.textContaining('25 kg Bag'), findsOneWidget);
+    expect(find.text('₹195'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    // Home par quantity 2 karo
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pump();
+    expect(find.text('2'), findsOneWidget);
+    expect(state.cartSubtotal, 390);
+    // Product detail kholo: quantity 2 hi dikhe, 1 nahi
+    await tester.tap(find.text('Premium Cement'));
+    await tester.pumpAndSettle();
+    expect(find.text('Product Details'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('Cart: 2'), findsOneWidget);
+    expect(find.textContaining('pehle se'), findsNothing);
+    expect(find.textContaining('View Cart • ₹390'), findsOneWidget);
+    // Detail stepper se badhao: cart seedha update
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pump();
+    expect(find.text('3'), findsOneWidget);
+    expect(state.quantityOfVariant(cement.id, cement.variants.first), 3);
+    expect(find.textContaining('View Cart • ₹585'), findsOneWidget);
+    // Variant badlo: 50 kg ki quantity 0, Add to Cart button
+    await tester.tap(find.text('50 kg Bag'));
+    await tester.pump();
+    expect(find.textContaining('Add to Cart • ₹360'), findsOneWidget);
+    await tester.tap(find.textContaining('Add to Cart • ₹360'));
+    await tester.pump();
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Cart: 1'), findsOneWidget);
+    expect(find.textContaining('View Cart • ₹945'), findsOneWidget);
+    // Wapas 25 kg: uski quantity 3 hi hai
+    await tester.tap(find.text('25 kg Bag'));
+    await tester.pump();
+    expect(find.text('3'), findsOneWidget);
+    expect(find.text('Cart: 3'), findsOneWidget);
+    // Quantity 0 karo to item cart se hat jaye, Add button wapas
+    await tester.tap(find.byIcon(Icons.remove));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.remove));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.remove));
+    await tester.pump();
+    expect(state.quantityOfVariant(cement.id, cement.variants.first), 0);
+    expect(find.textContaining('Add to Cart • ₹195'), findsOneWidget);
   });
 }

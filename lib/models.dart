@@ -220,6 +220,18 @@ class Product {
   });
 
   bool get hasVariants => variants.length > 1;
+
+  /// Card par dikhne wala default pack: jis variant ka price product
+  /// price se match kare wahi, warna pehla variant. Card ka price aur
+  /// cart mein jaane wala variant hamesha ek hi rahe, isliye ye zaroori hai.
+  ProductVariant? get defaultVariant {
+    if (variants.isEmpty) return null;
+    for (final ProductVariant v in variants) {
+      if (v.price == price) return v;
+    }
+    return variants.first;
+  }
+
   String get displayBrand => brand.isNotEmpty ? brand : supplierName;
 
   Product copyWith({

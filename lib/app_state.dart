@@ -100,8 +100,7 @@ class AppState extends ChangeNotifier {
   /// Suppliers hamesha distance ke order mein, sabse nazdeek pehle.
   List<Supplier> get suppliersByDistance {
     final List<Supplier> out = List<Supplier>.from(suppliers);
-    out.sort((Supplier a, Supplier b) =>
-        a.distanceKm.compareTo(b.distanceKm));
+    out.sort((Supplier a, Supplier b) => a.distanceKm.compareTo(b.distanceKm));
     return out;
   }
 
@@ -143,8 +142,7 @@ class AppState extends ChangeNotifier {
         distanceKm: double.parse(dist.toStringAsFixed(2)),
       ));
     }
-    out.sort((Supplier a, Supplier b) =>
-        a.distanceKm.compareTo(b.distanceKm));
+    out.sort((Supplier a, Supplier b) => a.distanceKm.compareTo(b.distanceKm));
     return out;
   }
 
@@ -155,13 +153,14 @@ class AppState extends ChangeNotifier {
       for (final Supplier s in suppliers) s.id: s.distanceKm,
     };
     final List<MapEntry<int, Product>> indexed = <MapEntry<int, Product>>[
-      for (int i = 0; i < products.length; i++) MapEntry<int, Product>(i, products[i]),
+      for (int i = 0; i < products.length; i++)
+        MapEntry<int, Product>(i, products[i]),
     ];
     indexed.sort((MapEntry<int, Product> a, MapEntry<int, Product> b) {
-      final double da = distBySupplier[a.value.supplierId] ??
-          a.value.supplierDistanceKm;
-      final double db = distBySupplier[b.value.supplierId] ??
-          b.value.supplierDistanceKm;
+      final double da =
+          distBySupplier[a.value.supplierId] ?? a.value.supplierDistanceKm;
+      final double db =
+          distBySupplier[b.value.supplierId] ?? b.value.supplierDistanceKm;
       final int c = da.compareTo(db);
       return c != 0 ? c : a.key.compareTo(b.key);
     });
@@ -174,8 +173,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> _refreshNearbyFromBackend(double lat, double lng) async {
     try {
-      final List<Supplier> nearby =
-          await api.fetchNearbySuppliers(lat, lng);
+      final List<Supplier> nearby = await api.fetchNearbySuppliers(lat, lng);
       if (nearby.isEmpty) return;
       // Backend supplier par photo na ho to demo wali real photo rakho.
       suppliers = _withDistances(
@@ -358,9 +356,31 @@ class AppState extends ChangeNotifier {
 
   ProductVariant? lastVariantOf(String productId) => _lastVariant[productId];
 
+  /// Card/detail par dikhne wala variant — ek hi sach har screen par.
+  /// Cart mein jo pack hai wahi pehle dikhta hai (last chuna hua pehle),
+  /// cart khaali ho to last chuna, warna product ka default pack.
+  ProductVariant? displayVariant(Product product) {
+    if (product.variants.isEmpty) return null;
+    final ProductVariant? last = _lastVariant[product.id];
+    if (last != null && quantityOfVariant(product.id, last) > 0) return last;
+    for (final ProductVariant v in product.variants) {
+      if (quantityOfVariant(product.id, v) > 0) return v;
+    }
+    return last ?? product.defaultVariant;
+  }
+
+  /// Display variant ki cart quantity — home/category/supplier card ka
+  /// stepper yahi dikhata hai, detail par bhi yahi quantity aati hai.
+  int displayQuantity(Product product) =>
+      quantityOfVariant(product.id, displayVariant(product));
+
+  /// Dusre packs mein cart mein kitna hai (card par chhota note dikhane ke liye).
+  int otherVariantQuantity(Product product) =>
+      quantityOf(product.id) - displayQuantity(product);
+
   void addToCart(Product product, [int qty = 1, ProductVariant? variant]) {
     if (!product.inStock) return;
-    final ProductVariant? v = variant ?? _lastVariant[product.id];
+    final ProductVariant? v = variant ?? displayVariant(product);
     if (v != null) _lastVariant[product.id] = v;
     final String key = _cartKey(product.id, v);
     if (v != null) _cartVariants[key] = v;
@@ -368,10 +388,10 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Quantity set karo. Variant na diya jaye to product ka last chuna
-  /// variant use hota hai, taaki card stepper sahi line badle.
+  /// Quantity set karo. Variant na diya jaye to display variant use
+  /// hota hai, taaki card stepper wahi line badle jo card par dikh rahi hai.
   void setQuantity(Product product, int qty, [ProductVariant? variant]) {
-    final ProductVariant? v = variant ?? _lastVariant[product.id];
+    final ProductVariant? v = variant ?? displayVariant(product);
     if (v != null) _lastVariant[product.id] = v;
     final String key = _cartKey(product.id, v);
     if (qty <= 0) {
@@ -490,7 +510,11 @@ class AppState extends ChangeNotifier {
       final String name = part.trim().toLowerCase();
       for (final Product p in products) {
         if (p.inStock && p.name.toLowerCase() == name) {
-          addToCart(p, name.contains('brick') ? 50 : 2);
+          addToCart(
+              p,
+              p.variants.isEmpty && name.contains('brick')
+                  ? 50
+                  : (p.variants.isEmpty ? 2 : 1));
           added++;
           break;
         }

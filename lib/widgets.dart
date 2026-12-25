@@ -331,8 +331,8 @@ class ProductGridShimmer extends StatelessWidget {
 }
 
 /// Variant chunne ki bottom sheet. Chuna hua variant return karti hai.
-Future<ProductVariant?> showVariantSheet(
-    BuildContext context, Product product) {
+Future<ProductVariant?> showVariantSheet(BuildContext context, Product product,
+    {int Function(ProductVariant)? quantityForVariant}) {
   return showModalBottomSheet<ProductVariant>(
     context: context,
     shape: const RoundedRectangleBorder(
@@ -401,10 +401,21 @@ Future<ProductVariant?> showVariantSheet(
                           color: AppColors.orange),
                       const SizedBox(width: 12),
                       Expanded(
+                          child: Row(children: <Widget>[
+                        Flexible(
                           child: Text(v.label,
                               style: const TextStyle(
                                   fontWeight: FontWeight.w800,
-                                  color: AppColors.textDark))),
+                                  color: AppColors.textDark)),
+                        ),
+                        if ((quantityForVariant?.call(v) ?? 0) > 0) ...<Widget>[
+                          const SizedBox(width: 8),
+                          SmallBadge(
+                              label: 'Cart: ${quantityForVariant!.call(v)}',
+                              bg: AppColors.navy,
+                              fg: Colors.white),
+                        ],
+                      ])),
                       if (v.discountPercent > 0) ...<Widget>[
                         Text('${v.discountPercent}% off',
                             style: const TextStyle(
@@ -447,6 +458,7 @@ class AddToCartButton extends StatelessWidget {
   final int quantity;
   final ValueChanged<int> onQuantityChanged;
   final ValueChanged<ProductVariant>? onVariantSelected;
+  final int Function(ProductVariant)? quantityForVariant;
   final bool compact;
   const AddToCartButton({
     super.key,
@@ -454,12 +466,14 @@ class AddToCartButton extends StatelessWidget {
     required this.quantity,
     required this.onQuantityChanged,
     this.onVariantSelected,
+    this.quantityForVariant,
     this.compact = false,
   });
 
   Future<void> _add(BuildContext context) async {
     if (product.hasVariants) {
-      final ProductVariant? v = await showVariantSheet(context, product);
+      final ProductVariant? v = await showVariantSheet(context, product,
+          quantityForVariant: quantityForVariant);
       if (v == null) return;
       if (onVariantSelected != null) {
         onVariantSelected!(v);
@@ -979,6 +993,14 @@ class ProductCard extends StatelessWidget {
   final ValueChanged<int> onQuantityChanged;
   final ValueChanged<ProductVariant>? onVariantSelected;
 
+  /// Card par dikhne wala pack (chuna hua variant). Price, unit aur
+  /// quantity isi pack ke hote hain taaki cart total se hamesha match kare.
+  final ProductVariant? selectedVariant;
+  final int Function(ProductVariant)? quantityForVariant;
+
+  /// Dusre packs mein cart mein kitna hai (chhota note).
+  final int otherVariantQuantity;
+
   /// Category-detail grid mein PDF jaisa saaf card: supplier line nahi.
   final bool showSupplier;
   const ProductCard({
@@ -988,11 +1010,22 @@ class ProductCard extends StatelessWidget {
     required this.onTap,
     required this.onQuantityChanged,
     this.onVariantSelected,
+    this.selectedVariant,
+    this.quantityForVariant,
+    this.otherVariantQuantity = 0,
     this.showSupplier = true,
   });
 
   @override
   Widget build(BuildContext context) {
+    final ProductVariant? variant = selectedVariant ?? product.defaultVariant;
+    final double displayPrice = variant?.price ?? product.price;
+    final double displayMrp = variant?.mrp ?? product.mrp;
+    final int displayDiscount =
+        variant?.discountPercent ?? product.discountPercent;
+    final String displayUnit = (variant != null && variant.unit.isNotEmpty)
+        ? variant.unit
+        : product.unit;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(18),
@@ -1014,12 +1047,12 @@ class ProductCard extends StatelessWidget {
                   opacity: product.inStock ? 1 : 0.45,
                   child: ProductVisual(product: product, height: 104),
                 ),
-                if (product.discountPercent > 0)
+                if (displayDiscount > 0)
                   Positioned(
                     top: 6,
                     left: 6,
                     child: SmallBadge(
-                        label: '${product.discountPercent}% OFF',
+                        label: '$displayDiscount% OFF',
                         bg: AppColors.green,
                         fg: Colors.white),
                   ),
@@ -1042,6 +1075,7 @@ class ProductCard extends StatelessWidget {
                     quantity: quantity,
                     onQuantityChanged: onQuantityChanged,
                     onVariantSelected: onVariantSelected,
+                    quantityForVariant: quantityForVariant,
                     compact: true,
                   ),
                 ),
@@ -1091,10 +1125,17 @@ class ProductCard extends StatelessWidget {
               ]),
             ],
             Text(
-              'per ${product.unit}',
+              variant == null
+                  ? 'per $displayUnit'
+                  : '${variant.label} • per $displayUnit'
+                      '${otherVariantQuantity > 0 ? ' • dusra pack cart mein: $otherVariantQuantity' : ''}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11, color: AppColors.textGrey),
+              style: TextStyle(
+                  fontSize: 11,
+                  fontWeight:
+                      variant == null ? FontWeight.normal : FontWeight.w700,
+                  color: variant == null ? AppColors.textGrey : AppColors.navy),
             ),
             const Spacer(),
             FittedBox(
@@ -1103,14 +1144,14 @@ class ProductCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: <Widget>[
-                  Text(money(product.price),
+                  Text(money(displayPrice),
                       style: const TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.w900,
                           color: AppColors.navy)),
-                  if (product.mrp > product.price) ...<Widget>[
+                  if (displayMrp > displayPrice) ...<Widget>[
                     const SizedBox(width: 6),
-                    Text(money(product.mrp),
+                    Text(money(displayMrp),
                         style: const TextStyle(
                             fontSize: 12,
                             color: AppColors.textGrey,
@@ -1132,6 +1173,9 @@ class ProductRow extends StatelessWidget {
   final VoidCallback onTap;
   final ValueChanged<int> onQuantityChanged;
   final ValueChanged<ProductVariant>? onVariantSelected;
+  final ProductVariant? selectedVariant;
+  final int Function(ProductVariant)? quantityForVariant;
+  final int otherVariantQuantity;
   const ProductRow({
     super.key,
     required this.product,
@@ -1139,10 +1183,19 @@ class ProductRow extends StatelessWidget {
     required this.onTap,
     required this.onQuantityChanged,
     this.onVariantSelected,
+    this.selectedVariant,
+    this.quantityForVariant,
+    this.otherVariantQuantity = 0,
   });
 
   @override
   Widget build(BuildContext context) {
+    final ProductVariant? variant = selectedVariant ?? product.defaultVariant;
+    final double displayPrice = variant?.price ?? product.price;
+    final double displayMrp = variant?.mrp ?? product.mrp;
+    final String displayUnit = (variant != null && variant.unit.isNotEmpty)
+        ? variant.unit
+        : product.unit;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(18),
@@ -1175,6 +1228,7 @@ class ProductRow extends StatelessWidget {
                     quantity: quantity,
                     onQuantityChanged: onQuantityChanged,
                     onVariantSelected: onVariantSelected,
+                    quantityForVariant: quantityForVariant,
                     compact: true,
                   ),
                 ],
@@ -1203,8 +1257,9 @@ class ProductRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     product.inStock
-                        ? 'per ${product.unit} • ${product.supplierName}'
-                        : 'per ${product.unit} • Out of stock',
+                        ? '${variant != null ? '${variant.label} • ' : ''}per $displayUnit • ${product.supplierName}'
+                            '${otherVariantQuantity > 0 ? ' • dusra pack cart mein: $otherVariantQuantity' : ''}'
+                        : 'per $displayUnit • Out of stock',
                     style: const TextStyle(
                         fontSize: 12, color: AppColors.textGrey),
                   ),
@@ -1214,14 +1269,14 @@ class ProductRow extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: <Widget>[
-                      Text(money(product.price),
+                      Text(money(displayPrice),
                           style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w900,
                               color: AppColors.navy)),
-                      if (product.mrp > product.price) ...<Widget>[
+                      if (displayMrp > displayPrice) ...<Widget>[
                         const SizedBox(width: 6),
-                        Text(money(product.mrp),
+                        Text(money(displayMrp),
                             style: const TextStyle(
                                 fontSize: 12,
                                 color: AppColors.textGrey,

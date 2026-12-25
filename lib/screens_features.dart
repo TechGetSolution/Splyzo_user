@@ -121,6 +121,7 @@ class _QuantityCalculatorScreenState extends State<QuantityCalculatorScreen> {
   String? _result;
   int _cartQty = 0;
   String _cartLabel = '';
+  String _cartVariantId = '';
 
   @override
   void dispose() {
@@ -133,6 +134,13 @@ class _QuantityCalculatorScreenState extends State<QuantityCalculatorScreen> {
       if (p.categoryId == categoryId && p.inStock) return p;
     }
     return null;
+  }
+
+  ProductVariant? _calcVariant(Product product) {
+    for (final ProductVariant v in product.variants) {
+      if (v.id == _cartVariantId) return v;
+    }
+    return widget.state.displayVariant(product);
   }
 
   void _calculate() {
@@ -150,15 +158,18 @@ class _QuantityCalculatorScreenState extends State<QuantityCalculatorScreen> {
                 : 0.12;
         final int bags = (area * perSqFt).ceil();
         _cartQty = bags;
-        _cartLabel = '$bags bags Premium Cement cart mein daalo';
+        _cartVariantId = '50kg';
+        _cartLabel = '$bags x 50 kg Bag Premium Cement cart mein daalo';
         _result =
             'Lagbhag $bags cement bags lagenge.\n($_cementWork ke hisaab se $perSqFt bag per sq ft)';
         break;
       case 'Bricks':
         final int perSqFt = _brickWall == '9 inch wall' ? 10 : 5;
         final int pieces = (area * perSqFt * 1.05).ceil();
-        _cartQty = pieces;
-        _cartLabel = '$pieces bricks cart mein daalo';
+        _cartQty = (pieces / 100).ceil();
+        _cartVariantId = '100pcs';
+        _cartLabel =
+            '$_cartQty pack bricks (100 pieces each, kul $pieces) cart mein daalo';
         _result =
             'Lagbhag $pieces bricks lagenge (5% extra wastage ke saath).\n($_brickWall mein $perSqFt bricks per sq ft)';
         break;
@@ -166,7 +177,8 @@ class _QuantityCalculatorScreenState extends State<QuantityCalculatorScreen> {
         final int litres = (area * 2 / 100).ceil();
         final int buckets = math.max(1, (litres / 20).ceil());
         _cartQty = buckets;
-        _cartLabel = '$buckets bucket (20L) paint cart mein daalo';
+        _cartVariantId = '20l';
+        _cartLabel = '$buckets x 20 Litre bucket paint cart mein daalo';
         _result =
             'Lagbhag $litres litre paint lagega (2 coat, 100 sq ft per litre).\nMatlab $buckets x 20L bucket.';
         break;
@@ -178,8 +190,9 @@ class _QuantityCalculatorScreenState extends State<QuantityCalculatorScreen> {
                 : 1;
         final int pieces = (area * 1.1 / tileArea).ceil();
         final int boxes = (pieces / 4).ceil();
-        _cartQty = (area * 1.1).ceil();
-        _cartLabel = '$_cartQty sq ft tiles cart mein daalo';
+        _cartQty = boxes;
+        _cartVariantId = 'box4';
+        _cartLabel = '$boxes box tiles (4 tiles each) cart mein daalo';
         _result =
             'Lagbhag $pieces tiles lagenge ($_tileSize, 10% wastage ke saath).\nMatlab lagbhag $boxes boxes (4 tiles per box).';
         break;
@@ -299,7 +312,7 @@ class _QuantityCalculatorScreenState extends State<QuantityCalculatorScreen> {
                     if (product != null && _cartQty > 0) ...<Widget>[
                       const SizedBox(height: 14),
                       Text(
-                        '${product.name} - ${money(product.price)} / ${product.unit} - ${product.supplierName}',
+                        '${product.name} - ${money(_calcVariant(product)?.price ?? product.price)} / ${_calcVariant(product)?.label ?? product.unit} - ${product.supplierName}',
                         style: const TextStyle(
                             fontWeight: FontWeight.w700, color: AppColors.navy),
                       ),
@@ -307,7 +320,8 @@ class _QuantityCalculatorScreenState extends State<QuantityCalculatorScreen> {
                       PrimaryButton(
                         label: _cartLabel,
                         onPressed: () {
-                          widget.state.addToCart(product, _cartQty);
+                          widget.state.addToCart(
+                              product, _cartQty, _calcVariant(product));
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                                 content: Text(
