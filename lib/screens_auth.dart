@@ -15,21 +15,15 @@ class SplyzoLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Icon(Icons.apartment, size: fontSize, color: AppColors.orange),
-        const SizedBox(width: 6),
-        Text(
-          'Splyzo',
-          style: TextStyle(
-            fontSize: fontSize,
-            fontWeight: FontWeight.w900,
-            color: light ? Colors.white : AppColors.navy,
-          ),
-        ),
-        Icon(Icons.location_on, size: fontSize * 0.7, color: AppColors.orange),
-      ],
+    // Final logo (Logo 10): navy background, SPLYZO + orange pin.
+    // Login (light background) par rounded navy card jaisa dikhega.
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(fontSize * 0.35),
+      child: Image.asset(
+        'assets/logo_wide.png',
+        width: fontSize * 6,
+        fit: BoxFit.contain,
+      ),
     );
   }
 }

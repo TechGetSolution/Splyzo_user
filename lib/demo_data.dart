@@ -9,10 +9,10 @@ final String imgCement = _px(6473974);
 final String imgCementBags = _px(29817952);
 final String imgBricks = _px(33973793);
 final String imgBricksWall = _px(15500197);
-final String imgSteel = _px(5623179);
+final String imgSteel = _px(11891953); // saaf dikhne wala rebar bundle
 final String imgSand = _px(4888564);
 final String imgAggregate = _px(3979149);
-final String imgPaint = _px(7218683);
+final String imgPaint = _px(5799097); // paint tray + bucket close-up
 final String imgPaintRoller = _px(7218011);
 final String imgPlaster = _px(12403990);
 final String imgSwitch = _px(3615711);
@@ -20,7 +20,7 @@ final String imgElectrician =
     'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=800&q=80';
 final String imgPipes = _px(2310904);
 final String imgPipesWall = _px(9658236);
-final String imgTiles = _px(6444240);
+final String imgTiles = _px(12340558); // tiles showroom stacks
 final String imgBathroom = _px(6207818);
 final String imgPlywood = _px(7479035);
 final String imgLaminate = _px(6312078);
@@ -31,6 +31,14 @@ final String imgBasin = _px(6781116);
 final String imgHandle = _px(965878);
 final String imgFan = _px(6926600);
 final String imgCeilingFan = _px(7601158);
+final String imgSealant =
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Caulking.jpg?width=800';
+final String imgTileAdhesive = _px(11806477); // trowel se tile adhesive
+final String imgWireSpool = _px(17264228); // cable/wire spool
+final String imgGypsum =
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Gib%20board%20aka%20plasterboard%20tapered%20edges%2001.jpg?width=800';
+final String imgHandleClose =
+    'https://images.pexels.com/photos/965878/pexels-photo-965878.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=700&w=700';
 
 final List<Category> demoCategories = <Category>[
   Category(id: 'cement', name: 'Cement', imageUrl: imgCementBags),
@@ -39,23 +47,29 @@ final List<Category> demoCategories = <Category>[
   Category(id: 'sand', name: 'Sand', imageUrl: imgSand),
   Category(id: 'paint', name: 'Paint & Finishes', imageUrl: imgPaint),
   Category(
-      id: 'electrical', name: 'Electricals & Wires', imageUrl: imgElectrician),
+      id: 'electrical', name: 'Electricals & Wires', imageUrl: imgWireSpool),
   Category(id: 'plumbing', name: 'Plumbing', imageUrl: imgPipesWall),
   Category(id: 'tiles', name: 'Tiles', imageUrl: imgTiles),
+  Category(
+      id: 'building-materials',
+      name: 'Building Materials',
+      imageUrl: imgBricksWall),
   Category(id: 'plywood', name: 'Plywood & Laminates', imageUrl: imgPlywood),
   Category(
       id: 'false-ceiling',
       name: 'False Ceiling & Drywall',
-      imageUrl: imgPlaster),
-  Category(id: 'adhesive', name: 'Adhesive & Sealants', imageUrl: imgTiles),
+      imageUrl: imgGypsum),
+  Category(id: 'adhesive', name: 'Adhesive & Sealants', imageUrl: imgSealant),
   Category(id: 'lights', name: 'Lights', imageUrl: imgBulb),
-  Category(id: 'hardware', name: 'Hardware & Fittings', imageUrl: imgHandle),
+  Category(
+      id: 'hardware', name: 'Hardware & Fittings', imageUrl: imgHandleClose),
   Category(id: 'sanitary', name: 'Sanitary & Bath', imageUrl: imgBasin),
   Category(
       id: 'waterproofing', name: 'Water Proofing', imageUrl: imgPaintRoller),
   Category(id: 'tools', name: 'Tools', imageUrl: imgDrill),
-  Category(id: 'tile-chemical', name: 'Tile Chemical', imageUrl: imgBathroom),
-  Category(id: 'appliances', name: 'Home Appliances', imageUrl: imgCeilingFan),
+  Category(
+      id: 'tile-chemical', name: 'Tile Chemical', imageUrl: imgTileAdhesive),
+  Category(id: 'appliances', name: 'Home Appliances', imageUrl: imgFan),
 ];
 
 final List<Supplier> demoSuppliers = <Supplier>[
@@ -878,9 +892,9 @@ final Map<String, List<List<String>>> _subCategoryData =
     <String>['Enamel Paint', imgPaintRoller],
   ],
   'electrical': <List<String>>[
-    <String>['Wires & Cables', imgElectrician],
+    <String>['Wires & Cables', imgWireSpool],
     <String>['Switches & Sockets', imgSwitch],
-    <String>['MCB & DB', imgElectrician],
+    <String>['MCB & DB', imgSwitch],
     <String>['Lighting', imgBulb],
     <String>['Motor & Pumps', imgFan],
   ],
@@ -898,6 +912,13 @@ final Map<String, List<List<String>>> _subCategoryData =
     <String>['Kitchen Tiles', imgTiles],
     <String>['Marble & Granite', imgTiles],
   ],
+  'building-materials': <List<String>>[
+    <String>['Cement', imgCementBags],
+    <String>['Bricks & Blocks', imgBricks],
+    <String>['Steel', imgSteel],
+    <String>['Sand & Aggregate', imgSand],
+    <String>['Wall Putty & POP', imgPlaster],
+  ],
   'plywood': <List<String>>[
     <String>['BWP Plywood', imgPlywood],
     <String>['Laminates', imgLaminate],
@@ -906,23 +927,23 @@ final Map<String, List<List<String>>> _subCategoryData =
     <String>['Block Board', imgPlywood],
   ],
   'false-ceiling': <List<String>>[
-    <String>['Gypsum Board', imgPlaster],
+    <String>['Gypsum Board', imgGypsum],
     <String>['POP Powder', imgCement],
-    <String>['Ceiling Tiles', imgCeilingFan],
+    <String>['Ceiling Tiles', imgPlaster],
     <String>['Grid & Channel', imgSteel],
     <String>['Drywall Accessories', imgHandle],
   ],
   'adhesive': <List<String>>[
-    <String>['Tile Adhesive', imgTiles],
-    <String>['Silicone Sealant', imgPipesWall],
+    <String>['Tile Adhesive', imgTileAdhesive],
+    <String>['Silicone Sealant', imgSealant],
     <String>['Wood Adhesive', imgPlywood],
     <String>['Epoxy', imgGrinder],
     <String>['PU Foam', imgPlaster],
   ],
   'lights': <List<String>>[
     <String>['LED Bulb', imgBulb],
-    <String>['Panel Light', imgCeilingFan],
-    <String>['Ceiling Light', imgCeilingFan],
+    <String>['Panel Light', imgBulb],
+    <String>['Ceiling Light', imgBulb],
     <String>['Wall Light', imgBulb],
     <String>['Flood Light', imgElectrician],
   ],
@@ -955,14 +976,14 @@ final Map<String, List<List<String>>> _subCategoryData =
     <String>['Safety Gear', imgElectrician],
   ],
   'tile-chemical': <List<String>>[
-    <String>['Tile Grout', imgTiles],
-    <String>['Tile Spacer', imgBathroom],
-    <String>['Tile Adhesive', imgTiles],
-    <String>['Tile Cleaner', imgBathroom],
-    <String>['Epoxy Grout', imgTiles],
+    <String>['Tile Grout', imgTileAdhesive],
+    <String>['Tile Spacer', imgTileAdhesive],
+    <String>['Tile Adhesive', imgTileAdhesive],
+    <String>['Tile Cleaner', imgTiles],
+    <String>['Epoxy Grout', imgTileAdhesive],
   ],
   'appliances': <List<String>>[
-    <String>['Ceiling Fan', imgCeilingFan],
+    <String>['Ceiling Fan', imgFan],
     <String>['Exhaust Fan', imgFan],
     <String>['Water Heater', imgBathroom],
     <String>['Air Cooler', imgFan],
@@ -994,6 +1015,7 @@ const Map<String, double> _basePrice = <String, double>{
   'electrical': 450,
   'plumbing': 380,
   'tiles': 55,
+  'building-materials': 350,
   'plywood': 1800,
   'false-ceiling': 550,
   'adhesive': 320,
@@ -1014,6 +1036,7 @@ const Map<String, String> _baseUnit = <String, String>{
   'electrical': 'piece',
   'plumbing': 'piece',
   'tiles': 'sq ft',
+  'building-materials': 'bag',
   'plywood': 'sheet',
   'false-ceiling': 'sheet',
   'adhesive': 'pack',
@@ -1073,6 +1096,7 @@ const Map<String, String> _brandByCategory = <String, String>{
   'electrical': 'VoltEdge',
   'plumbing': 'FlowFit',
   'tiles': 'TileCraft',
+  'building-materials': 'BuildPro',
   'plywood': 'WoodCore',
   'false-ceiling': 'CeilPro',
   'adhesive': 'BondX',

@@ -138,7 +138,7 @@ class HelpScreen extends StatelessWidget {
                 const _Faq(
                   question: 'Store kab open rehta hai?',
                   answer:
-                      'Store subah 8:00 AM se raat 10:00 PM tak open rehta hai. Band hone par home screen par "Not Available" dikhega.',
+                      'Store subah 8:00 AM se raat 10:00 PM tak open rehta hai. Band hone par home screen par "Opens 8 AM" dikhega.',
                 ),
                 const _Faq(
                   question: 'Material kitna lagega, kaise pata chalega?',

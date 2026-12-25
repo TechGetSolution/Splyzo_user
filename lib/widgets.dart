@@ -231,6 +231,24 @@ String storeClosedMessage([DateTime? now]) {
   return "Store is closed. We'll open tomorrow at 8:00 AM.";
 }
 
+/// Band hone par pill/badge par dikhne wala label (ek hi sach har jagah).
+String storeOpensLabel([DateTime? now]) {
+  final int hour = (now ?? DateTime.now()).hour;
+  return hour < 8 ? 'Opens 8 AM' : 'Opens tomorrow 8 AM';
+}
+
+/// Supplier sach mein open hai ya nahi: store timing AND supplier ka
+/// apna openNow. Home pill, supplier card, detail, filter — sab yahi use
+/// karte hain, taaki "Not Available" ke saath "Open Now" na dikhe.
+bool supplierOpenNow(Supplier supplier, [DateTime? now]) =>
+    isStoreOpen(now) && supplier.openNow;
+
+String supplierStatusLabel(Supplier supplier, [DateTime? now]) {
+  if (supplierOpenNow(supplier, now)) return 'Open Now';
+  if (!isStoreOpen(now)) return storeOpensLabel(now);
+  return 'Closed';
+}
+
 /// Halki chamakti hui loading placeholder (shimmer).
 class ShimmerBox extends StatefulWidget {
   final double height;
@@ -291,7 +309,7 @@ class ProductGridShimmer extends StatelessWidget {
           childAspectRatio: 0.62),
       itemCount: 6,
       itemBuilder: (BuildContext context, int i) => Container(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(18),
@@ -543,7 +561,7 @@ class AddToCartButton extends StatelessWidget {
             _stepBtn(Icons.add, 'Aur add karo',
                 () => onQuantityChanged(quantity + 1)),
             _stepBtn(Icons.keyboard_double_arrow_right, '10 aur add karo',
-                () => onQuantityChanged(quantity + 10)),
+                () => _bulkAdd(context)),
           ],
         ),
       );
@@ -556,6 +574,28 @@ class AddToCartButton extends StatelessWidget {
           child: FadeTransition(opacity: a, child: c)),
       child: SizedBox(width: double.infinity, child: child),
     );
+  }
+
+  /// >> se +10: badi quantity ho jaye to Undo wala snackbar, taaki
+  /// galti se 31 commode jaisi quantity na jud jaye.
+  void _bulkAdd(BuildContext context) {
+    final int old = quantity;
+    final int next = old + 10;
+    onQuantityChanged(next);
+    if (next >= 20) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${product.name}: quantity $next ho gayi hai'),
+          duration: const Duration(seconds: 4),
+          behavior: SnackBarBehavior.floating,
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () => onQuantityChanged(old),
+          ),
+        ),
+      );
+    }
   }
 
   Widget _stepBtn(IconData icon, String tip, VoidCallback onTap) {
@@ -578,12 +618,14 @@ class AddToCartButton extends StatelessWidget {
 /// Cart khaali ho to gayab.
 class FloatingCartBar extends StatelessWidget {
   final int itemCount;
+  final int productTypes;
   final double total;
   final VoidCallback onTap;
   final List<CartItem> items;
   const FloatingCartBar({
     super.key,
     required this.itemCount,
+    this.productTypes = 0,
     required this.total,
     required this.onTap,
     this.items = const <CartItem>[],
@@ -673,7 +715,9 @@ class FloatingCartBar extends StatelessWidget {
                                         fontWeight: FontWeight.w900,
                                         height: 1.1)),
                                 Text(
-                                    '$itemCount ${itemCount == 1 ? 'Item' : 'Items'} • ${money(total)}',
+                                    productTypes > 0
+                                        ? '$productTypes ${productTypes == 1 ? 'product' : 'products'} • $itemCount units • ${money(total)}'
+                                        : '$itemCount units • ${money(total)}',
                                     style: const TextStyle(
                                         color: Colors.white70,
                                         fontSize: 12,
@@ -709,18 +753,22 @@ class CategoryTile extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.border),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFE8EDF4)),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Expanded(
-              child: MaterialImage(
-                imageUrl: category.imageUrl,
-                fallbackName: category.name,
-                radius: 0,
+              child: Container(
+                color: Colors.white,
+                padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
+                child: MaterialImage(
+                  imageUrl: category.imageUrl,
+                  fallbackName: category.name,
+                  radius: 12,
+                ),
               ),
             ),
             Padding(
@@ -771,7 +819,7 @@ class SupplierCard extends StatelessWidget {
             Stack(
               children: <Widget>[
                 Opacity(
-                  opacity: s.openNow ? 1 : 0.55,
+                  opacity: supplierOpenNow(s) ? 1 : 0.55,
                   child: MaterialImage(
                     imageUrl: s.imageUrl,
                     fallbackName:
@@ -784,8 +832,8 @@ class SupplierCard extends StatelessWidget {
                   top: 8,
                   left: 8,
                   child: SmallBadge(
-                      label: s.openNow ? 'Open Now' : 'Closed',
-                      bg: s.openNow ? AppColors.green : Colors.red,
+                      label: supplierStatusLabel(s),
+                      bg: supplierOpenNow(s) ? AppColors.green : Colors.red,
                       fg: Colors.white),
                 ),
                 Positioned(
@@ -936,6 +984,9 @@ class ProductCard extends StatelessWidget {
   final VoidCallback onTap;
   final ValueChanged<int> onQuantityChanged;
   final ValueChanged<ProductVariant>? onVariantSelected;
+
+  /// Category-detail grid mein PDF jaisa saaf card: supplier line nahi.
+  final bool showSupplier;
   const ProductCard({
     super.key,
     required this.product,
@@ -943,6 +994,7 @@ class ProductCard extends StatelessWidget {
     required this.onTap,
     required this.onQuantityChanged,
     this.onVariantSelected,
+    this.showSupplier = true,
   });
 
   @override
@@ -966,7 +1018,7 @@ class ProductCard extends StatelessWidget {
               children: <Widget>[
                 Opacity(
                   opacity: product.inStock ? 1 : 0.45,
-                  child: ProductVisual(product: product, height: 98),
+                  child: ProductVisual(product: product, height: 92),
                 ),
                 if (product.discountPercent > 0)
                   Positioned(
@@ -974,7 +1026,7 @@ class ProductCard extends StatelessWidget {
                     left: 6,
                     child: SmallBadge(
                         label: '${product.discountPercent}% OFF',
-                        bg: AppColors.orange,
+                        bg: AppColors.green,
                         fg: Colors.white),
                   ),
                 Positioned(
@@ -1010,7 +1062,7 @@ class ProductCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 20),
             Text(
               product.displayBrand,
               maxLines: 1,
@@ -1032,25 +1084,27 @@ class ProductCard extends StatelessWidget {
                 height: 1.2,
               ),
             ),
-            const SizedBox(height: 3),
-            Row(children: <Widget>[
-              const Icon(Icons.storefront_outlined,
-                  size: 13, color: AppColors.orange),
-              const SizedBox(width: 3),
-              Expanded(
-                child: Text(
-                  product.supplierDistanceKm > 0
-                      ? '${product.supplierName} • ${product.supplierDistanceKm} km'
-                      : product.supplierName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textGrey),
+            if (showSupplier) ...<Widget>[
+              const SizedBox(height: 3),
+              Row(children: <Widget>[
+                const Icon(Icons.storefront_outlined,
+                    size: 13, color: AppColors.orange),
+                const SizedBox(width: 3),
+                Expanded(
+                  child: Text(
+                    product.supplierDistanceKm > 0
+                        ? '${product.supplierName} • ${product.supplierDistanceKm.toStringAsFixed(product.supplierDistanceKm % 1 == 0 ? 0 : 1)} km'
+                        : product.supplierName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textGrey),
+                  ),
                 ),
-              ),
-            ]),
+              ]),
+            ],
             Text(
               'per ${product.unit}',
               maxLines: 1,
@@ -1076,12 +1130,6 @@ class ProductCard extends StatelessWidget {
                             fontSize: 12,
                             color: AppColors.textGrey,
                             decoration: TextDecoration.lineThrough)),
-                    const SizedBox(width: 4),
-                    Text('${product.discountPercent}% off',
-                        style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.green)),
                   ],
                 ],
               ),
@@ -1125,39 +1173,29 @@ class ProductRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             SizedBox(
-              width: 96,
-              child: Stack(
-                clipBehavior: Clip.none,
+              width: 132,
+              child: Column(
                 children: <Widget>[
-                  Opacity(
-                    opacity: product.inStock ? 1 : 0.45,
-                    child: ProductVisual(product: product, height: 96),
+                  Container(
+                    color: Colors.white,
+                    child: Opacity(
+                      opacity: product.inStock ? 1 : 0.45,
+                      child: ProductVisual(product: product, height: 104),
+                    ),
                   ),
-                  if (product.discountPercent > 0)
-                    Positioned(
-                      top: 5,
-                      left: 5,
-                      child: SmallBadge(
-                          label: '${product.discountPercent}% OFF',
-                          bg: AppColors.orange,
-                          fg: Colors.white),
-                    ),
-                  Positioned(
-                    right: -4,
-                    bottom: -14,
-                    width: quantity > 0 ? 138 : 88,
-                    child: AddToCartButton(
-                      product: product,
-                      quantity: quantity,
-                      onQuantityChanged: onQuantityChanged,
-                      onVariantSelected: onVariantSelected,
-                      compact: true,
-                    ),
+                  const SizedBox(height: 8),
+                  // ADD / stepper photo ke neeche, poora card ke andar
+                  AddToCartButton(
+                    product: product,
+                    quantity: quantity,
+                    onQuantityChanged: onQuantityChanged,
+                    onVariantSelected: onVariantSelected,
+                    compact: true,
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1203,16 +1241,9 @@ class ProductRow extends StatelessWidget {
                                 fontSize: 12,
                                 color: AppColors.textGrey,
                                 decoration: TextDecoration.lineThrough)),
-                        const SizedBox(width: 4),
-                        Text('${product.discountPercent}% off',
-                            style: const TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.green)),
                       ],
                     ],
                   ),
-                  const SizedBox(height: 18),
                 ],
               ),
             ),
@@ -1270,8 +1301,25 @@ class QuantityStepper extends StatelessWidget {
           ),
           btn(Icons.add, 'Aur add karo', () => onChanged(quantity + 1)),
           if (bulk)
-            btn(Icons.keyboard_double_arrow_right, '10 aur add karo',
-                () => onChanged(quantity + 10)),
+            btn(Icons.keyboard_double_arrow_right, '10 aur add karo', () {
+              final int old = quantity;
+              final int next = old + 10;
+              onChanged(next);
+              if (next >= 20) {
+                ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Quantity $next ho gayi hai'),
+                    duration: const Duration(seconds: 4),
+                    behavior: SnackBarBehavior.floating,
+                    action: SnackBarAction(
+                      label: 'Undo',
+                      onPressed: () => onChanged(old),
+                    ),
+                  ),
+                );
+              }
+            }),
         ],
       ),
     );

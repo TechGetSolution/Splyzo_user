@@ -79,70 +79,10 @@ class CartScreen extends StatelessWidget {
                       ),
                       SectionTitle(
                         title: 'Items in your cart',
-                        actionLabel: '${items.length} items',
+                        actionLabel:
+                            '${items.length} products • ${state.cartCount} units',
                       ),
-                      ...items.map((CartItem item) {
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 12),
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: AppColors.border),
-                          ),
-                          child: Row(
-                            children: <Widget>[
-                              SizedBox(
-                                width: 64,
-                                child: ProductVisual(
-                                    product: item.product, height: 64),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Text(
-                                      item.product.name,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                          color: AppColors.textDark),
-                                    ),
-                                    if (item
-                                        .variantLabel.isNotEmpty) ...<Widget>[
-                                      const SizedBox(height: 4),
-                                      SmallBadge(
-                                          label: item.variantLabel,
-                                          bg: const Color(0xFFFFEFE0),
-                                          fg: AppColors.orange,
-                                          icon: Icons.inventory_2_outlined),
-                                    ],
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      '${item.quantity} ${item.unitLabel} × ${money(item.unitPrice)}',
-                                      style: const TextStyle(
-                                          fontSize: 12,
-                                          color: AppColors.textGrey),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      money(item.total),
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.w900,
-                                          color: AppColors.navy),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              QuantityStepper(
-                                quantity: item.quantity,
-                                onChanged: (int v) =>
-                                    state.setCartItemQuantity(item, v),
-                              ),
-                            ],
-                          ),
-                        );
-                      }),
+                      ..._groupedCartItems(context, state, items),
                       const SectionTitle(title: 'Price Details'),
                       Container(
                         padding: const EdgeInsets.all(16),
@@ -154,11 +94,48 @@ class CartScreen extends StatelessWidget {
                         child: Column(
                           children: <Widget>[
                             _priceRow(
-                                'Item subtotal', money(state.cartSubtotal)),
+                                'MRP total',
+                                money(items.fold<double>(
+                                    0,
+                                    (double sum, CartItem i) =>
+                                        sum + i.mrpTotal))),
                             const SizedBox(height: 10),
-                            _priceRow('Delivery charge', 'Calculated later'),
+                            _priceRow('Item subtotal (discount ke baad)',
+                                money(state.cartSubtotal)),
+                            if (items.fold<double>(
+                                    0,
+                                    (double sum, CartItem i) =>
+                                        sum + i.savings) >
+                                0) ...<Widget>[
+                              const SizedBox(height: 10),
+                              Row(children: <Widget>[
+                                const Expanded(
+                                  child: Text('Aapki bachat',
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          color: AppColors.green)),
+                                ),
+                                Text(
+                                    '- ${money(items.fold<double>(0, (double sum, CartItem i) => sum + i.savings))}',
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                        color: AppColors.green)),
+                              ]),
+                            ],
+                            const SizedBox(height: 10),
+                            _priceRow('Delivery (estimate)',
+                                '${money(49)} - ${money(99)}'),
+                            const SizedBox(height: 4),
+                            const Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                  'Standard ${'₹49'}, Express 30 min ${'₹99'} — checkout par choose karo.',
+                                  style: TextStyle(
+                                      fontSize: 12, color: AppColors.textGrey)),
+                            ),
                             const Divider(height: 28),
-                            _priceRow('Total', money(state.cartSubtotal),
+                            _priceRow('Total (delivery ke saath approx)',
+                                '${money(state.cartSubtotal + 49)} - ${money(state.cartSubtotal + 99)}',
                                 bold: true),
                             const SizedBox(height: 12),
                             const Row(children: <Widget>[
@@ -235,6 +212,124 @@ class CartScreen extends StatelessWidget {
         );
       },
     );
+  }
+
+  /// Cart items supplier ke hisaab se group karke dikhao, har item par
+  /// delete (remove) button + Undo.
+  List<Widget> _groupedCartItems(
+      BuildContext context, AppState state, List<CartItem> items) {
+    final Map<String, List<CartItem>> groups = <String, List<CartItem>>{};
+    for (final CartItem item in items) {
+      groups
+          .putIfAbsent(item.product.supplierName, () => <CartItem>[])
+          .add(item);
+    }
+    final List<Widget> out = <Widget>[];
+    groups.forEach((String supplier, List<CartItem> group) {
+      out.add(Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 10),
+        child: Row(children: <Widget>[
+          const Icon(Icons.storefront_outlined,
+              size: 18, color: AppColors.orange),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(supplier,
+                style: const TextStyle(
+                    fontWeight: FontWeight.w900, color: AppColors.navy)),
+          ),
+          Text('${group.length} products',
+              style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
+        ]),
+      ));
+      for (final CartItem item in group) {
+        out.add(Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              SizedBox(
+                width: 64,
+                child: ProductVisual(product: item.product, height: 64),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(item.product.name,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textDark)),
+                    if (item.variantLabel.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 4),
+                      SmallBadge(
+                          label: item.variantLabel,
+                          bg: const Color(0xFFFFEFE0),
+                          fg: AppColors.orange,
+                          icon: Icons.inventory_2_outlined),
+                    ],
+                    const SizedBox(height: 4),
+                    Text(
+                      '${item.quantity} ${item.unitLabel} × ${money(item.unitPrice)}',
+                      style: const TextStyle(
+                          fontSize: 12, color: AppColors.textGrey),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(children: <Widget>[
+                      Text(money(item.total),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.navy)),
+                      if (item.savings > 0) ...<Widget>[
+                        const SizedBox(width: 8),
+                        Text('Bachat ${money(item.savings)}',
+                            style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.green)),
+                      ],
+                    ]),
+                    const SizedBox(height: 10),
+                    QuantityStepper(
+                      quantity: item.quantity,
+                      onChanged: (int v) => state.setCartItemQuantity(item, v),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Cart se hatao',
+                icon: const Icon(Icons.delete_outline, color: Colors.red),
+                onPressed: () {
+                  final int qty = item.quantity;
+                  state.setCartItemQuantity(item, 0);
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('${item.product.name} cart se hataya gaya'),
+                      duration: const Duration(seconds: 4),
+                      behavior: SnackBarBehavior.floating,
+                      action: SnackBarAction(
+                        label: 'Undo',
+                        onPressed: () =>
+                            state.addToCart(item.product, qty, item.variant),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ));
+      }
+    });
+    return out;
   }
 
   Widget _priceRow(String label, String value, {bool bold = false}) {

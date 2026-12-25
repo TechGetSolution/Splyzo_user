@@ -272,6 +272,13 @@ class CartItem {
       : product.unit;
   String get variantLabel => variant?.label ?? '';
   double get total => unitPrice * quantity;
+  double get unitMrp {
+    final double m = variant?.mrp ?? product.mrp;
+    return m > unitPrice ? m : unitPrice;
+  }
+
+  double get mrpTotal => unitMrp * quantity;
+  double get savings => mrpTotal - total;
 }
 
 class OrderModel {
@@ -369,7 +376,25 @@ class ServiceBooking {
   });
 }
 
+/// Indian number format: ₹1,75,610 (lakh/crore style commas).
 String money(double v) {
   final bool whole = v == v.roundToDouble();
-  return '₹${v.toStringAsFixed(whole ? 0 : 2)}';
+  final String sign = v < 0 ? '-' : '';
+  final double abs = v.abs();
+  String intPart = abs.floor().toString();
+  if (intPart.length > 3) {
+    final String last3 = intPart.substring(intPart.length - 3);
+    String rest = intPart.substring(0, intPart.length - 3);
+    final List<String> parts = <String>[];
+    while (rest.length > 2) {
+      parts.insert(0, rest.substring(rest.length - 2));
+      rest = rest.substring(0, rest.length - 2);
+    }
+    if (rest.isNotEmpty) parts.insert(0, rest);
+    intPart = '${parts.join(',')},$last3';
+  }
+  if (whole) return '$sign₹$intPart';
+  final String paise =
+      ((abs - abs.floor()) * 100).round().toString().padLeft(2, '0');
+  return '$sign₹$intPart.$paise';
 }

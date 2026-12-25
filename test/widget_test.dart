@@ -9,6 +9,39 @@ import 'package:splyzo_customer/shell.dart';
 import 'package:splyzo_customer/widgets.dart';
 
 void main() {
+  test('money Indian format aur supplier timing ek sach', () {
+    expect(money(175610), '₹1,75,610');
+    expect(money(12345678), '₹1,23,45,678');
+    expect(money(999), '₹999');
+    final Supplier sup = demoSuppliers.first;
+    // Subah 8 se pehle supplier Open Now nahi dikhega
+    expect(supplierOpenNow(sup, DateTime(2026, 12, 25, 7)), isFalse);
+    expect(supplierStatusLabel(sup, DateTime(2026, 12, 25, 7)), 'Opens 8 AM');
+    expect(supplierOpenNow(sup, DateTime(2026, 12, 25, 10)), sup.openNow);
+    // Category popular order + Building Materials maujood
+    final List<String> ids =
+        AppState.sortCategoriesPopular(demoCategories.reversed.toList())
+            .map((Category c) => c.id)
+            .toList();
+    expect(ids.take(8).toList(), <String>[
+      'cement',
+      'bricks',
+      'steel',
+      'sand',
+      'paint',
+      'electrical',
+      'plumbing',
+      'tiles'
+    ]);
+    expect(ids, contains('building-materials'));
+    expect(ids, contains('waterproofing'));
+    expect(ids, contains('tools'));
+    // Har category ki photo alag (duplicate nahi)
+    final List<String> photos =
+        demoCategories.map((Category c) => c.imageUrl).toList();
+    expect(photos.toSet().length, photos.length);
+  });
+
   test('cart add aur total sahi kaam karta hai', () {
     final AppState state = AppState();
     final Product cement = state.products.first;
@@ -103,7 +136,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.keyboard_double_arrow_left));
     await tester.pump();
     expect(state.quantityOf(product.id), 2);
-    expect(find.textContaining('Items'), findsOneWidget);
+    expect(find.textContaining('units'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.remove));
     await tester.pump();
     await tester.tap(find.byIcon(Icons.remove));
@@ -120,6 +153,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: CategoryDetailScreen(state: state, category: cement)),
     );
+    await tester.pump();
+    // PDF design: pehle sirf search icon, tap karne par search bar khulta hai
+    expect(find.text('Select product to add'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.search));
     await tester.pump();
     expect(find.text('Cement search karo...'), findsOneWidget);
     expect(find.byIcon(Icons.tune), findsOneWidget);
@@ -207,8 +244,9 @@ void main() {
     await tester.pump();
     expect(find.text('Deliver to'), findsOneWidget);
     expect(find.text(state.site), findsWidgets);
-    expect(find.text(isStoreOpen() ? '30 min delivery' : 'Not Available'),
-        findsOneWidget);
+    // Pill aur supplier cards par ek hi timing sach dikhta hai
+    expect(find.text(isStoreOpen() ? '30 min delivery' : storeOpensLabel()),
+        findsWidgets);
     expect(find.byIcon(Icons.mic_none), findsOneWidget);
     for (int i = 0;
         i < 6 && find.text('Popular Categories').evaluate().isEmpty;

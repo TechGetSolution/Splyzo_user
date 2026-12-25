@@ -40,6 +40,7 @@ void openCart(BuildContext context, AppState state) {
 Widget floatingCart(BuildContext context, AppState state) {
   return FloatingCartBar(
     itemCount: state.cartCount,
+    productTypes: state.cartItemTypes,
     total: state.cartSubtotal,
     items: state.cartItems,
     onTap: () => openCart(context, state),
@@ -139,7 +140,7 @@ class HomeScreen extends StatelessWidget {
                       const Icon(Icons.bolt, color: AppColors.orange, size: 16),
                       const SizedBox(width: 4),
                       Text(
-                        isStoreOpen() ? '30 min delivery' : 'Not Available',
+                        isStoreOpen() ? '30 min delivery' : storeOpensLabel(),
                         style: const TextStyle(
                             color: Colors.white,
                             fontSize: 12.5,
@@ -323,26 +324,30 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 SizedBox(
                   height: 218,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: state.suppliers.length,
-                    itemBuilder: (BuildContext context, int i) {
-                      final List<Supplier> sorted =
-                          List<Supplier>.from(state.suppliers)
-                            ..sort((Supplier a, Supplier b) =>
-                                a.distanceKm.compareTo(b.distanceKm));
-                      final Supplier sup = sorted[i];
-                      return Container(
-                        width: 252,
-                        margin: EdgeInsets.only(
-                            right: i == sorted.length - 1 ? 0 : 12),
-                        child: SupplierCard(
-                          supplier: sup,
-                          onTap: () => openSupplier(context, state, sup),
-                        ),
-                      );
-                    },
-                  ),
+                  child: Builder(builder: (BuildContext context) {
+                    final List<Supplier> sorted =
+                        List<Supplier>.from(state.suppliers)
+                          ..sort((Supplier a, Supplier b) =>
+                              a.distanceKm.compareTo(b.distanceKm));
+                    // PageView: snap hota hai, pehla card poora dikhta hai
+                    // aur agla card thoda sa peek karta hai.
+                    return PageView.builder(
+                      controller: PageController(viewportFraction: 0.84),
+                      padEnds: false,
+                      itemCount: sorted.length,
+                      itemBuilder: (BuildContext context, int i) {
+                        final Supplier sup = sorted[i];
+                        return Padding(
+                          padding: EdgeInsets.only(
+                              right: i == sorted.length - 1 ? 0 : 12),
+                          child: SupplierCard(
+                            supplier: sup,
+                            onTap: () => openSupplier(context, state, sup),
+                          ),
+                        );
+                      },
+                    );
+                  }),
                 ),
                 SectionTitle(
                   title: 'Popular Categories',
@@ -565,7 +570,7 @@ class HomeScreen extends StatelessWidget {
               crossAxisCount: cols,
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
-              childAspectRatio: 0.60),
+              childAspectRatio: 0.68),
           itemCount: items.length,
           itemBuilder: (BuildContext context, int i) {
             final Product p = items[i];
@@ -711,13 +716,17 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             .toList();
         if (_sortByName) {
           cats.sort((Category a, Category b) => a.name.compareTo(b.name));
+        } else {
+          // PDF jaisa popular order: Cement, Bricks, Steel... pehle
+          cats = AppState.sortCategoriesPopular(cats);
         }
         return Scaffold(
           bottomNavigationBar: floatingCart(context, state),
           appBar: AppBar(title: const Text('Category')),
           body: ResponsiveBody(
             child: ListView(
-              padding: const EdgeInsets.only(bottom: 32),
+              // View Cart pill aakhri row ko na dhake
+              padding: const EdgeInsets.only(bottom: 120),
               children: <Widget>[
                 const SizedBox(height: 12),
                 Row(
@@ -847,7 +856,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
   String _selectedSubId = ''; // '' = All
   String _query = '';
   String _filter = 'All';
-  bool _showSearch = true;
+  bool _showSearch = false;
 
   List<Product> get _products {
     final AppState state = widget.state;
@@ -935,18 +944,12 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
         margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFFFEFE0) : Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
+          color: selected ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
           border: Border(
             left: BorderSide(
                 color: selected ? AppColors.orange : Colors.transparent,
                 width: 4),
-            top: BorderSide(
-                color: selected ? AppColors.orange : Colors.transparent),
-            right: BorderSide(
-                color: selected ? AppColors.orange : Colors.transparent),
-            bottom: BorderSide(
-                color: selected ? AppColors.orange : Colors.transparent),
           ),
         ),
         child: Column(
@@ -1220,8 +1223,8 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                   children: <Widget>[
                     // Left subcategory rail
                     Container(
-                      width: 92,
-                      color: Colors.white,
+                      width: 84,
+                      color: const Color(0xFFF4F6FA),
                       child: ListView(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         children: <Widget>[
@@ -1264,8 +1267,8 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                                         ? 3
                                         : 2;
                                 return ListView(
-                                  padding:
-                                      const EdgeInsets.fromLTRB(12, 12, 12, 28),
+                                  padding: const EdgeInsets.fromLTRB(
+                                      12, 12, 12, 120),
                                   children: <Widget>[
                                     GridView.builder(
                                       shrinkWrap: true,
@@ -1276,7 +1279,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                                         crossAxisCount: cols,
                                         crossAxisSpacing: 12,
                                         mainAxisSpacing: 12,
-                                        childAspectRatio: 0.56,
+                                        childAspectRatio: 0.64,
                                       ),
                                       itemCount: products.length,
                                       itemBuilder:
@@ -1284,6 +1287,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                                         final Product p = products[i];
                                         return ProductCard(
                                           product: p,
+                                          showSupplier: false,
                                           quantity: state.quantityOf(p.id),
                                           onTap: () =>
                                               openProduct(context, state, p),
@@ -1354,7 +1358,7 @@ class ProductListScreen extends StatelessWidget {
                           crossAxisCount: cols,
                           crossAxisSpacing: 12,
                           mainAxisSpacing: 12,
-                          childAspectRatio: 0.58,
+                          childAspectRatio: 0.66,
                         ),
                         itemCount: products.length,
                         itemBuilder: (BuildContext context, int i) {
@@ -1411,7 +1415,7 @@ class _NearbySuppliersScreenState extends State<NearbySuppliersScreen> {
       if (_category != 'All Categories' && !s.categories.contains(_category)) {
         return false;
       }
-      if (_filter == 'Open Now') return s.openNow;
+      if (_filter == 'Open Now') return supplierOpenNow(s);
       return true;
     }).toList();
     if (_filter == 'Top Rated') {
@@ -1753,7 +1757,9 @@ class _SuppliersMap extends StatelessWidget {
                             width: 38,
                             height: 38,
                             decoration: BoxDecoration(
-                              color: s.openNow ? AppColors.orange : Colors.grey,
+                              color: supplierOpenNow(s)
+                                  ? AppColors.orange
+                                  : Colors.grey,
                               shape: BoxShape.circle,
                               border:
                                   Border.all(color: Colors.white, width: 2.5),
@@ -1936,8 +1942,8 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
                       top: 12,
                       left: 12,
                       child: SmallBadge(
-                          label: s.openNow ? 'Open Now' : 'Closed',
-                          bg: s.openNow ? AppColors.green : Colors.red,
+                          label: supplierStatusLabel(s),
+                          bg: supplierOpenNow(s) ? AppColors.green : Colors.red,
                           fg: Colors.white),
                     ),
                     Positioned(
@@ -2350,7 +2356,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             child: ListView(
               padding: const EdgeInsets.only(top: 16, bottom: 24),
               children: <Widget>[
-                ProductVisual(product: p, height: 240),
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  padding: const EdgeInsets.all(10),
+                  child: AspectRatio(
+                    aspectRatio: 4 / 3,
+                    child: ProductVisual(product: p, height: 300),
+                  ),
+                ),
                 const SizedBox(height: 20),
                 Text(
                   '${p.displayBrand} • Construction / ${p.categoryName}',
@@ -2511,8 +2528,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       },
                     ),
                     const SizedBox(width: 12),
-                    Text('${p.unit}(s)',
-                        style: const TextStyle(color: AppColors.textGrey)),
+                    Expanded(
+                      child: Text(
+                        widget.state.quantityOf(p.id) > 0
+                            ? 'Cart mein pehle se ${widget.state.quantityOf(p.id)} hai. Ye quantity uske upar aur judegi.'
+                            : 'Quantity 1 se start hoti hai.',
+                        style: const TextStyle(color: AppColors.textGrey),
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 20),
@@ -2529,17 +2552,20 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               ],
             ),
           ),
+          // Product detail par View Cart pill nahi dikhate, taaki
+          // Add to Cart button ke upar overlap na ho.
           bottomNavigationBar: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              floatingCart(context, widget.state),
               SafeArea(
                 top: false,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                   child: PrimaryButton(
                     label: p.inStock
-                        ? 'Add to Cart • ${money(_unitPrice * _qty)} →'
+                        ? (widget.state.quantityOf(p.id) > 0
+                            ? '$_qty aur Add karo • ${money(_unitPrice * _qty)} →'
+                            : 'Add to Cart • ${money(_unitPrice * _qty)} →')
                         : 'Out of Stock',
                     onPressed: p.inStock
                         ? () {

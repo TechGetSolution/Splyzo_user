@@ -11,6 +11,45 @@ class AppState extends ChangeNotifier {
   final ApiService api = ApiService();
 
   List<Category> categories = List<Category>.from(demoCategories);
+
+  /// Popular categories pehle (alphabetical nahi): Cement, Bricks, Steel,
+  /// Sand, Paint, Electrical, Plumbing, Tiles, phir baaki.
+  static const List<String> popularCategoryOrder = <String>[
+    'cement',
+    'bricks',
+    'steel',
+    'sand',
+    'paint',
+    'electrical',
+    'plumbing',
+    'tiles',
+    'building-materials',
+    'plywood',
+    'false-ceiling',
+    'adhesive',
+    'lights',
+    'hardware',
+    'sanitary',
+    'waterproofing',
+    'tools',
+    'tile-chemical',
+    'appliances',
+  ];
+
+  static int categoryRank(Category c) {
+    final int i = popularCategoryOrder.indexOf(c.id);
+    return i < 0 ? 999 : i;
+  }
+
+  static List<Category> sortCategoriesPopular(List<Category> cats) {
+    final List<Category> out = List<Category>.from(cats);
+    out.sort((Category a, Category b) {
+      final int r = categoryRank(a).compareTo(categoryRank(b));
+      return r != 0 ? r : a.name.compareTo(b.name);
+    });
+    return out;
+  }
+
   List<SubCategory> subCategories = List<SubCategory>.from(demoSubCategories);
   List<Supplier> suppliers = List<Supplier>.from(demoSuppliers);
   List<Product> products = List<Product>.from(demoProducts);
@@ -48,7 +87,7 @@ class AppState extends ChangeNotifier {
       final List<Product> prods = await api.fetchProducts();
       if (cats.length >= demoCategories.length) {
         // Backend category par image na ho to demo real photo laga do.
-        categories = cats.map((Category c) {
+        categories = sortCategoriesPopular(cats.map((Category c) {
           if (c.imageUrl.isNotEmpty) return c;
           for (final Category d in demoCategories) {
             if (d.id == c.id || d.name.toLowerCase() == c.name.toLowerCase()) {
@@ -56,7 +95,7 @@ class AppState extends ChangeNotifier {
             }
           }
           return c;
-        }).toList();
+        }).toList());
       }
       if (sups.isNotEmpty) suppliers = sups;
       if (prods.length >= demoProducts.length) {
