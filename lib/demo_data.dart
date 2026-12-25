@@ -9,15 +9,15 @@ final String imgCement = _px(6473974);
 final String imgCementBags = _px(29817952);
 final String imgBricks = _px(33973793);
 final String imgBricksWall = _px(15500197);
+final String imgBuildingSite = _px(439416); // crane + building, Building Materials ke liye
 final String imgSteel = _px(11891953); // saaf dikhne wala rebar bundle
 final String imgSand = _px(4888564);
 final String imgAggregate = _px(3979149);
 final String imgPaint = _px(5799097); // paint tray + bucket close-up
-final String imgPaintRoller = _px(7218011);
-final String imgPlaster = _px(12403990);
+final String imgPaintRoller = _px(221027); // brush close-up
+final String imgPlaster = _px(6473974); // safed powder bag jaisi saaf photo
 final String imgSwitch = _px(3615711);
-final String imgElectrician =
-    'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=800&q=80';
+final String imgElectrician = _px(3615711); // switch board close-up
 final String imgPipes = _px(2310904);
 final String imgPipesWall = _px(9658236);
 final String imgTiles = _px(12340558); // tiles showroom stacks
@@ -37,6 +37,18 @@ final String imgTileAdhesive = _px(11806477); // trowel se tile adhesive
 final String imgWireSpool = _px(17264228); // cable/wire spool
 final String imgGypsum =
     'https://commons.wikimedia.org/wiki/Special:FilePath/Gib%20board%20aka%20plasterboard%20tapered%20edges%2001.jpg?width=800';
+final String imgPaintBucket = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Paint_bucket_and_brush.jpg/960px-Paint_bucket_and_brush.jpg';
+final String imgPrimerCan = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Ripolin_snel_primer_tin_can%2C_pic1.JPG/960px-Ripolin_snel_primer_tin_can%2C_pic1.JPG';
+final String imgPaintBrush = _px(221027); // brush se paint, saaf close-up
+final String imgEpoxy = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/FiveMinEpoxy.jpg/960px-FiveMinEpoxy.jpg';
+final String imgWoodGlue = 'https://upload.wikimedia.org/wikipedia/commons/b/b9/Wood_glue.jpg';
+final String imgMdf = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/MDF_Sample.jpg/960px-MDF_Sample.jpg';
+final String imgScrews = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Spijkers_%28Nails%29.jpg/960px-Spijkers_%28Nails%29.jpg';
+final String imgShower = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/HK_TKO_%E5%B0%87%E8%BB%8D%E6%BE%B3_Tseung_Kwan_O_%E6%97%A5%E5%87%BA%E5%BA%B7%E5%9F%8E_Lohas_Park_FV_Malibu_%E4%BD%8F%E5%AE%85_bathroom_shower_head_May_2021_SS2_01.jpg/960px-HK_TKO_%E5%B0%87%E8%BB%8D%E6%BE%B3_Tseung_Kwan_O_%E6%97%A5%E5%87%BA%E5%BA%B7%E5%9F%8E_Lohas_Park_FV_Malibu_%E4%BD%8F%E5%AE%85_bathroom_shower_head_May_2021_SS2_01.jpg';
+final String imgGeyser = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Warmwatergeiser.jpg/960px-Warmwatergeiser.jpg';
+final String imgAirCooler = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Mini_air_cooler_and_red_cup.jpg/960px-Mini_air_cooler_and_red_cup.jpg';
+final String imgFloodLight = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Four_versions_of_a_floodlight_through_rain_on_a_window.jpg/960px-Four_versions_of_a_floodlight_through_rain_on_a_window.jpg';
+final String imgHinge = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Hinge_on_blue_dumpster.jpg/960px-Hinge_on_blue_dumpster.jpg';
 final String imgHandleClose =
     'https://images.pexels.com/photos/965878/pexels-photo-965878.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=700&w=700';
 
@@ -53,7 +65,7 @@ final List<Category> demoCategories = <Category>[
   Category(
       id: 'building-materials',
       name: 'Building Materials',
-      imageUrl: imgBricksWall),
+      imageUrl: imgBuildingSite),
   Category(id: 'plywood', name: 'Plywood & Laminates', imageUrl: imgPlywood),
   Category(
       id: 'false-ceiling',
@@ -313,7 +325,7 @@ final List<Product> _baseProducts = <Product>[
       bestSeller: true,
       trending: true,
       description: 'Premium interior emulsion paint, 20 litre.',
-      imageUrl: imgPaint,
+      imageUrl: imgPaintBucket,
       subcategoryId: 'paint-interior-paint',
       subcategoryName: 'Interior Paint'),
   Product(
@@ -332,7 +344,7 @@ final List<Product> _baseProducts = <Product>[
       bestSeller: false,
       trending: true,
       description: '1.5 sq mm copper wire, 90 metre, ISI marked.',
-      imageUrl: imgElectrician,
+      imageUrl: imgWireSpool,
       subcategoryId: 'electrical-wires-cables',
       subcategoryName: 'Wires & Cables'),
   Product(
@@ -389,7 +401,7 @@ final List<Product> _baseProducts = <Product>[
       bestSeller: false,
       trending: true,
       description: 'Lightweight AAC blocks, fast construction.',
-      imageUrl: imgBricksWall,
+      imageUrl: imgAggregate,
       subcategoryId: 'bricks-aac-blocks',
       subcategoryName: 'AAC Blocks'),
   Product(
@@ -427,7 +439,7 @@ final List<Product> _baseProducts = <Product>[
       bestSeller: false,
       trending: false,
       description: 'Smooth wall finish premium putty, 40 kg.',
-      imageUrl: imgPlaster,
+      imageUrl: imgCement,
       subcategoryId: 'paint-wall-putty',
       subcategoryName: 'Wall Putty'),
   Product(
@@ -484,7 +496,7 @@ final List<Product> _baseProducts = <Product>[
       bestSeller: false,
       trending: true,
       description: 'False ceiling gypsum board 6x4 ft.',
-      imageUrl: imgPlaster,
+      imageUrl: imgGypsum,
       subcategoryId: 'false-ceiling-gypsum-board',
       subcategoryName: 'Gypsum Board'),
   Product(
@@ -522,7 +534,7 @@ final List<Product> _baseProducts = <Product>[
       bestSeller: true,
       trending: false,
       description: 'Strong tile adhesive, floor aur wall dono ke liye.',
-      imageUrl: imgTiles,
+      imageUrl: imgTileAdhesive,
       subcategoryId: 'adhesive-tile-adhesive',
       subcategoryName: 'Tile Adhesive'),
   Product(
@@ -541,7 +553,7 @@ final List<Product> _baseProducts = <Product>[
       bestSeller: false,
       trending: false,
       description: 'Waterproof silicone sealant tube.',
-      imageUrl: imgPipesWall,
+      imageUrl: imgSealant,
       subcategoryId: 'adhesive-silicone-sealant',
       subcategoryName: 'Silicone Sealant'),
   Product(
@@ -617,7 +629,7 @@ final List<Product> _baseProducts = <Product>[
       bestSeller: false,
       trending: false,
       description: 'Stainless steel door hinges.',
-      imageUrl: imgHandle,
+      imageUrl: imgHinge,
       subcategoryId: 'hardware-hinges',
       subcategoryName: 'Hinges'),
   Product(
@@ -674,7 +686,7 @@ final List<Product> _baseProducts = <Product>[
       bestSeller: false,
       trending: true,
       description: 'Terrace aur bathroom waterproofing coating.',
-      imageUrl: imgPaintRoller,
+      imageUrl: imgPaintBucket,
       subcategoryId: 'waterproofing-terrace-coating',
       subcategoryName: 'Terrace Coating'),
   Product(
@@ -693,7 +705,7 @@ final List<Product> _baseProducts = <Product>[
       bestSeller: false,
       trending: false,
       description: 'Crack repair aur leakage band karne ki kit.',
-      imageUrl: imgPlaster,
+      imageUrl: imgEpoxy,
       subcategoryId: 'waterproofing-crack-repair',
       subcategoryName: 'Crack Repair'),
   Product(
@@ -750,7 +762,7 @@ final List<Product> _baseProducts = <Product>[
       bestSeller: false,
       trending: false,
       description: 'Tile joints ke liye waterproof grout.',
-      imageUrl: imgTiles,
+      imageUrl: imgTileAdhesive,
       subcategoryId: 'tile-chemical-tile-grout',
       subcategoryName: 'Tile Grout'),
   Product(
@@ -769,7 +781,7 @@ final List<Product> _baseProducts = <Product>[
       bestSeller: false,
       trending: false,
       description: 'Barabar tile gap ke liye spacers.',
-      imageUrl: imgBathroom,
+      imageUrl: imgTiles,
       subcategoryId: 'tile-chemical-tile-spacer',
       subcategoryName: 'Tile Spacer'),
   Product(
@@ -860,57 +872,57 @@ final Map<String, List<List<String>>> _subCategoryData =
     <String>['OPC Cement', imgCementBags],
     <String>['PPC Cement', imgCement],
     <String>['White Cement', imgPlaster],
-    <String>['Wall Putty', imgPaintRoller],
-    <String>['POP & Gypsum', imgPlaster],
+    <String>['Wall Putty', imgCement],
+    <String>['POP & Gypsum', imgGypsum],
   ],
   'bricks': <List<String>>[
     <String>['Red Clay Bricks', imgBricks],
-    <String>['AAC Blocks', imgBricksWall],
+    <String>['AAC Blocks', imgAggregate],
     <String>['Fly Ash Bricks', imgBricks],
     <String>['Concrete Blocks', imgBricksWall],
     <String>['Paver Blocks', imgAggregate],
   ],
   'steel': <List<String>>[
     <String>['TMT Steel', imgSteel],
-    <String>['MS Angle', imgSteel],
+    <String>['MS Angle', imgGrinder],
     <String>['Steel Pipe', imgPipes],
-    <String>['Binding Wire', imgSteel],
-    <String>['Steel Sheet', imgGrinder],
+    <String>['Binding Wire', imgWireSpool],
+    <String>['Steel Sheet', imgSteel],
   ],
   'sand': <List<String>>[
     <String>['River Sand', imgSand],
-    <String>['M-Sand', imgSand],
+    <String>['M-Sand', imgAggregate],
     <String>['Coarse Aggregate', imgAggregate],
-    <String>['Fine Aggregate', imgAggregate],
-    <String>['Stone Dust', imgSand],
+    <String>['Fine Aggregate', imgSand],
+    <String>['Stone Dust', imgAggregate],
   ],
   'paint': <List<String>>[
-    <String>['Interior Paint', imgPaint],
-    <String>['Exterior Paint', imgPaintRoller],
-    <String>['Wall Putty', imgPlaster],
-    <String>['Primer', imgPaint],
-    <String>['Enamel Paint', imgPaintRoller],
+    <String>['Interior Paint', imgPaintBucket],
+    <String>['Exterior Paint', imgPaintBrush],
+    <String>['Wall Putty', imgCement],
+    <String>['Primer', imgPrimerCan],
+    <String>['Enamel Paint', imgPaint],
   ],
   'electrical': <List<String>>[
     <String>['Wires & Cables', imgWireSpool],
     <String>['Switches & Sockets', imgSwitch],
-    <String>['MCB & DB', imgSwitch],
+    <String>['MCB & DB', imgWireSpool],
     <String>['Lighting', imgBulb],
-    <String>['Motor & Pumps', imgFan],
+    <String>['Motor & Pumps', imgPipes],
   ],
   'plumbing': <List<String>>[
     <String>['Pipes & Fittings', imgPipesWall],
     <String>['Taps & Faucets', imgBasin],
     <String>['WC & Bath', imgBathroom],
-    <String>['Showers & Basins', imgBasin],
+    <String>['Showers & Basins', imgShower],
     <String>['Valves & Accessories', imgPipes],
   ],
   'tiles': <List<String>>[
     <String>['Floor Tiles', imgTiles],
-    <String>['Wall Tiles', imgBathroom],
+    <String>['Wall Tiles', imgTiles],
     <String>['Bathroom Tiles', imgBathroom],
     <String>['Kitchen Tiles', imgTiles],
-    <String>['Marble & Granite', imgTiles],
+    <String>['Marble & Granite', imgBathroom],
   ],
   'building-materials': <List<String>>[
     <String>['Cement', imgCementBags],
@@ -922,72 +934,72 @@ final Map<String, List<List<String>>> _subCategoryData =
   'plywood': <List<String>>[
     <String>['BWP Plywood', imgPlywood],
     <String>['Laminates', imgLaminate],
-    <String>['MDF Board', imgPlywood],
+    <String>['MDF Board', imgMdf],
     <String>['Veneer', imgLaminate],
-    <String>['Block Board', imgPlywood],
+    <String>['Block Board', imgLaminate],
   ],
   'false-ceiling': <List<String>>[
     <String>['Gypsum Board', imgGypsum],
     <String>['POP Powder', imgCement],
-    <String>['Ceiling Tiles', imgPlaster],
+    <String>['Ceiling Tiles', imgGypsum],
     <String>['Grid & Channel', imgSteel],
     <String>['Drywall Accessories', imgHandle],
   ],
   'adhesive': <List<String>>[
     <String>['Tile Adhesive', imgTileAdhesive],
     <String>['Silicone Sealant', imgSealant],
-    <String>['Wood Adhesive', imgPlywood],
-    <String>['Epoxy', imgGrinder],
-    <String>['PU Foam', imgPlaster],
+    <String>['Wood Adhesive', imgWoodGlue],
+    <String>['Epoxy', imgEpoxy],
+    <String>['PU Foam', imgSealant],
   ],
   'lights': <List<String>>[
     <String>['LED Bulb', imgBulb],
-    <String>['Panel Light', imgBulb],
+    <String>['Panel Light', imgCeilingFan],
     <String>['Ceiling Light', imgBulb],
-    <String>['Wall Light', imgBulb],
-    <String>['Flood Light', imgElectrician],
+    <String>['Wall Light', imgSwitch],
+    <String>['Flood Light', imgFloodLight],
   ],
   'hardware': <List<String>>[
     <String>['Door Handles', imgHandle],
-    <String>['Hinges', imgHandle],
-    <String>['Locks', imgHandle],
+    <String>['Hinges', imgHinge],
+    <String>['Locks', imgHandleClose],
     <String>['Drawer Channels', imgLaminate],
-    <String>['Screws & Nails', imgDrill],
+    <String>['Screws & Nails', imgScrews],
   ],
   'sanitary': <List<String>>[
     <String>['Wash Basin', imgBasin],
     <String>['Western Commode', imgBathroom],
-    <String>['Faucets', imgBasin],
-    <String>['Shower Set', imgBathroom],
-    <String>['Bathroom Accessories', imgBasin],
+    <String>['Faucets', imgPipesWall],
+    <String>['Shower Set', imgShower],
+    <String>['Bathroom Accessories', imgBathroom],
   ],
   'waterproofing': <List<String>>[
-    <String>['Terrace Coating', imgPaintRoller],
+    <String>['Terrace Coating', imgPaintBucket],
     <String>['Bathroom Waterproofing', imgBathroom],
     <String>['Crack Repair', imgPlaster],
-    <String>['Damp Proof', imgPaint],
+    <String>['Damp Proof', imgPrimerCan],
     <String>['Membrane', imgAggregate],
   ],
   'tools': <List<String>>[
     <String>['Drill Machine', imgDrill],
     <String>['Angle Grinder', imgGrinder],
-    <String>['Hand Tools', imgDrill],
-    <String>['Measuring Tools', imgHandle],
-    <String>['Safety Gear', imgElectrician],
+    <String>['Hand Tools', imgGrinder],
+    <String>['Measuring Tools', imgScrews],
+    <String>['Safety Gear', imgBuildingSite],
   ],
   'tile-chemical': <List<String>>[
     <String>['Tile Grout', imgTileAdhesive],
-    <String>['Tile Spacer', imgTileAdhesive],
+    <String>['Tile Spacer', imgTiles],
     <String>['Tile Adhesive', imgTileAdhesive],
     <String>['Tile Cleaner', imgTiles],
-    <String>['Epoxy Grout', imgTileAdhesive],
+    <String>['Epoxy Grout', imgEpoxy],
   ],
   'appliances': <List<String>>[
     <String>['Ceiling Fan', imgFan],
-    <String>['Exhaust Fan', imgFan],
-    <String>['Water Heater', imgBathroom],
-    <String>['Air Cooler', imgFan],
-    <String>['Kitchen Chimney', imgLaminate],
+    <String>['Exhaust Fan', imgCeilingFan],
+    <String>['Water Heater', imgGeyser],
+    <String>['Air Cooler', imgAirCooler],
+    <String>['Kitchen Chimney', imgHandle],
   ],
 };
 

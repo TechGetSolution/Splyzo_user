@@ -538,7 +538,7 @@ class HomeScreen extends StatelessWidget {
                                 : 4,
                         crossAxisSpacing: 10,
                         mainAxisSpacing: 10,
-                        childAspectRatio: 0.80,
+                        childAspectRatio: 0.74,
                       ),
                       itemCount: state.categories.length > 12
                           ? 12
@@ -911,7 +911,6 @@ class CategoriesScreen extends StatefulWidget {
 
 class _CategoriesScreenState extends State<CategoriesScreen> {
   String _query = '';
-  bool _sortByName = false;
 
   @override
   Widget build(BuildContext context) {
@@ -923,12 +922,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             .where((Category c) =>
                 c.name.toLowerCase().contains(_query.toLowerCase()))
             .toList();
-        if (_sortByName) {
-          cats.sort((Category a, Category b) => a.name.compareTo(b.name));
-        } else {
-          // PDF jaisa popular order: Cement, Bricks, Steel... pehle
-          cats = AppState.sortCategoriesPopular(cats);
-        }
+        // Hamesha popular order: Cement, Bricks, Steel, Sand,
+        // Building Materials... pehle. Alphabetical kabhi nahi.
+        cats = AppState.sortCategoriesPopular(cats);
         return Scaffold(
           bottomNavigationBar: floatingCart(context, state),
           appBar: AppBar(title: const Text('Category')),
@@ -938,33 +934,12 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               padding: const EdgeInsets.only(bottom: 120),
               children: <Widget>[
                 const SizedBox(height: 12),
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: TextField(
-                        onChanged: (String v) => setState(() => _query = v),
-                        decoration: const InputDecoration(
-                          hintText: 'Building materials search karo...',
-                          prefixIcon: Icon(Icons.search),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    IconButton.filled(
-                      onPressed: () =>
-                          setState(() => _sortByName = !_sortByName),
-                      style: IconButton.styleFrom(
-                        backgroundColor:
-                            _sortByName ? AppColors.orange : AppColors.navy,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      icon: const Icon(Icons.tune),
-                      tooltip: 'Filter / sort',
-                    ),
-                  ],
+                TextField(
+                  onChanged: (String v) => setState(() => _query = v),
+                  decoration: const InputDecoration(
+                    hintText: 'Building materials search karo...',
+                    prefixIcon: Icon(Icons.search),
+                  ),
                 ),
                 SectionTitle(
                   title: 'All building materials',
@@ -986,9 +961,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount:
                               gridColumns(c.maxWidth, phone: 4, tablet: 6),
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                          childAspectRatio: 0.82,
+                          crossAxisSpacing: 16,
+                          mainAxisSpacing: 18,
+                          childAspectRatio: 0.74,
                         ),
                         itemCount: cats.length,
                         itemBuilder: (BuildContext context, int i) {
@@ -1808,9 +1783,9 @@ class _NearbySuppliersScreenState extends State<NearbySuppliersScreen> {
                         physics: const NeverScrollableScrollPhysics(),
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: cols,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                          childAspectRatio: 0.82,
+                          crossAxisSpacing: 16,
+                          mainAxisSpacing: 18,
+                          childAspectRatio: 0.74,
                         ),
                         itemCount: suppliers.length,
                         itemBuilder: (BuildContext context, int i) {

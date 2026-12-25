@@ -473,7 +473,7 @@ class AddToCartButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double h = compact ? 42 : 46;
+    final double h = compact ? 36 : 46;
     Widget child;
     if (!product.inStock) {
       child = Container(
@@ -511,14 +511,14 @@ class AddToCartButton extends StatelessWidget {
               children: <Widget>[
                 const Text('ADD',
                     style: TextStyle(
-                        fontSize: 15,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w900,
                         color: AppColors.orange,
                         height: 1.05)),
                 if (product.hasVariants)
                   Text('${product.variants.length} options',
                       style: const TextStyle(
-                          fontSize: 9.5,
+                          fontSize: 8.5,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textGrey,
                           height: 1.05)),
@@ -747,46 +747,40 @@ class CategoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Saaf style: koi card box/border nahi, safed background par badi
+    // photo aur neeche center mein naam. Naam ki height fix hai taaki
+    // ek line aur do line wale naam ek saar dikhen (Water Proofing
+    // jaisa naam kabhi kata nahi dikhega).
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE8EDF4)),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Expanded(
-              child: Container(
-                color: Colors.white,
-                padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
-                child: MaterialImage(
-                  imageUrl: category.imageUrl,
-                  fallbackName: category.name,
-                  radius: 12,
-                ),
+      borderRadius: BorderRadius.circular(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Expanded(
+            child: MaterialImage(
+              imageUrl: category.imageUrl,
+              fallbackName: category.name,
+              radius: 16,
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 34,
+            child: Text(
+              category.name,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12.5,
+                height: 1.25,
+                fontWeight: FontWeight.w700,
+                color: AppColors.navy,
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-              child: Text(
-                category.name,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textDark,
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -1005,11 +999,11 @@ class ProductCard extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.border),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFF0F3F8)),
         ),
         clipBehavior: Clip.antiAlias,
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -1018,7 +1012,7 @@ class ProductCard extends StatelessWidget {
               children: <Widget>[
                 Opacity(
                   opacity: product.inStock ? 1 : 0.45,
-                  child: ProductVisual(product: product, height: 92),
+                  child: ProductVisual(product: product, height: 104),
                 ),
                 if (product.discountPercent > 0)
                   Positioned(
@@ -1029,15 +1023,6 @@ class ProductCard extends StatelessWidget {
                         bg: AppColors.green,
                         fg: Colors.white),
                   ),
-                Positioned(
-                  top: 6,
-                  right: 6,
-                  child: SmallBadge(
-                      label: '${product.deliveryMins} min',
-                      bg: Colors.white,
-                      fg: AppColors.green,
-                      icon: Icons.bolt),
-                ),
                 if (!product.inStock)
                   const Positioned(
                     bottom: 26,
@@ -1050,8 +1035,8 @@ class ProductCard extends StatelessWidget {
                 // ADD / stepper photo ke bottom-right par overlap
                 Positioned(
                   right: 2,
-                  bottom: -16,
-                  width: quantity > 0 ? 142 : 92,
+                  bottom: -13,
+                  width: quantity > 0 ? 126 : 72,
                   child: AddToCartButton(
                     product: product,
                     quantity: quantity,
@@ -1062,7 +1047,7 @@ class ProductCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 17),
             Text(
               product.displayBrand,
               maxLines: 1,

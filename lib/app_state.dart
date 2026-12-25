@@ -20,11 +20,11 @@ class AppState extends ChangeNotifier {
     'bricks',
     'steel',
     'sand',
+    'building-materials',
     'paint',
     'electrical',
     'plumbing',
     'tiles',
-    'building-materials',
     'plywood',
     'false-ceiling',
     'adhesive',
@@ -37,9 +37,25 @@ class AppState extends ChangeNotifier {
     'appliances',
   ];
 
+  /// Rank id se bhi aur naam se bhi milta hai, taaki backend ki
+  /// 'cat-cement' jaisi id ya 'Paint' jaisa naam aaye tab bhi
+  /// popular order kabhi alphabetical na ho jaye.
   static int categoryRank(Category c) {
-    final int i = popularCategoryOrder.indexOf(c.id);
-    return i < 0 ? 999 : i;
+    final String id = c.id.toLowerCase().replaceFirst('cat-', '');
+    final int byId = popularCategoryOrder.indexOf(id);
+    if (byId >= 0) return byId;
+    final String name = c.name.toLowerCase();
+    final String flatName = name.replaceAll(' ', '');
+    for (int i = 0; i < popularCategoryOrder.length; i++) {
+      final String key = popularCategoryOrder[i].replaceAll('-', ' ');
+      if (name.contains(key) ||
+          flatName.contains(key.replaceAll(' ', '')) ||
+          name.contains(key.split(' ').first) ||
+          id.contains(popularCategoryOrder[i])) {
+        return i;
+      }
+    }
+    return 999;
   }
 
   static List<Category> sortCategoriesPopular(List<Category> cats) {

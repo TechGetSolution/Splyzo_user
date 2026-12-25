@@ -24,16 +24,38 @@ void main() {
         AppState.sortCategoriesPopular(demoCategories.reversed.toList())
             .map((Category c) => c.id)
             .toList();
-    expect(ids.take(8).toList(), <String>[
+    expect(ids.take(9).toList(), <String>[
       'cement',
       'bricks',
       'steel',
       'sand',
+      'building-materials',
       'paint',
       'electrical',
       'plumbing',
       'tiles'
     ]);
+    // Backend wali 'cat-' id aur alag naam par bhi popular order pakka
+    final List<Category> backendCats = <Category>[
+      const Category(id: 'cat-adhesive', name: 'Adhesive & Sealants'),
+      const Category(id: 'cat-tiles', name: 'Tiles'),
+      const Category(id: 'cat-cement', name: 'Cement'),
+      const Category(id: 'cat-waterproofing', name: 'Water Proofing'),
+      const Category(id: 'cat-bricks', name: 'Bricks'),
+      const Category(id: 'cat-building-materials', name: 'Building Materials'),
+    ];
+    expect(
+        AppState.sortCategoriesPopular(backendCats)
+            .map((Category c) => c.name)
+            .toList(),
+        <String>[
+          'Cement',
+          'Bricks',
+          'Building Materials',
+          'Tiles',
+          'Adhesive & Sealants',
+          'Water Proofing'
+        ]);
     expect(ids, contains('building-materials'));
     expect(ids, contains('waterproofing'));
     expect(ids, contains('tools'));
@@ -83,9 +105,10 @@ void main() {
       expect(p.imageUrl, isNotEmpty, reason: '${p.name} image');
       expect(
         p.imageUrl.contains('images.pexels.com') ||
-            p.imageUrl.contains('images.unsplash.com'),
+            p.imageUrl.contains('images.unsplash.com') ||
+            p.imageUrl.contains('wikimedia.org'),
         isTrue,
-        reason: '${p.name} image sirf Pexels/Unsplash se ho',
+        reason: '${p.name} image verified stock source se ho',
       );
       expect(p.subcategoryId, isNotEmpty);
     }
@@ -513,5 +536,42 @@ void main() {
         MaterialApp(home: Scaffold(body: LocationBanner(state: state))));
     await tester.pump();
     expect(find.text('Location on karo'), findsOneWidget);
+  });
+
+  testWidgets('category tab: popular order, Water Proofing poora naam',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final AppState state = AppState();
+    await tester
+        .pumpWidget(MaterialApp(home: CategoriesScreen(state: state)));
+    await tester.pump();
+    // Pehli row mein Cement sabse pehle, Adhesive nahi
+    final Offset cementPos = tester.getTopLeft(find.text('Cement').first);
+    final Offset bricksPos = tester.getTopLeft(find.text('Bricks').first);
+    expect(cementPos.dx, lessThan(bricksPos.dx));
+    expect(find.text('Building Materials'), findsOneWidget);
+    for (int i = 0;
+        i < 8 && find.text('Water Proofing').evaluate().isEmpty;
+        i++) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, -600));
+      await tester.pump();
+    }
+    expect(find.text('Water Proofing'), findsOneWidget);
+  });
+
+  test('paint subcategory aur product photos duplicate nahi', () {
+    final List<SubCategory> paintSubs = subCategoriesOf('paint');
+    final List<String> photos =
+        paintSubs.map((SubCategory s) => s.imageUrl).toList();
+    expect(photos.toSet().length, photos.length,
+        reason: 'Paint rail ki har subcategory ki alag photo');
+    final AppState state = AppState();
+    final List<Product> paintProducts = state.productsOfCategory('paint');
+    final List<String> pPhotos =
+        paintProducts.map((Product p) => p.imageUrl).toList();
+    expect(pPhotos.toSet().length, greaterThanOrEqualTo(4),
+        reason: 'Paint products mein kam se kam 4 alag photos');
   });
 }
