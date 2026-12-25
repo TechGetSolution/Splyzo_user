@@ -356,10 +356,13 @@ class _QuantityCalculatorScreenState extends State<QuantityCalculatorScreen> {
   Widget _dropdown(String label, String value, List<String> options,
       ValueChanged<String> onChanged) {
     return DropdownButtonFormField<String>(
+      isExpanded: true,
       initialValue: value,
       decoration: InputDecoration(labelText: label),
       items: options
-          .map((String o) => DropdownMenuItem<String>(value: o, child: Text(o)))
+          .map((String o) => DropdownMenuItem<String>(
+              value: o,
+              child: Text(o, maxLines: 1, overflow: TextOverflow.ellipsis)))
           .toList(),
       onChanged: (String? v) {
         if (v != null) onChanged(v);
@@ -436,7 +439,10 @@ class ExpertServicesScreen extends StatelessWidget {
                         crossAxisCount: cols,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        childAspectRatio: cols == 1 ? 2.6 : 1.25,
+                        // Content ke hisaab se height: font bada ho
+                        // tab bhi card ke andar kuch kate nahi.
+                        mainAxisExtent: (cols == 1 ? 205 : 225) *
+                            appTextScale(context).clamp(1.0, 1.3),
                       ),
                       itemCount: demoServices.length,
                       itemBuilder: (BuildContext context, int i) {
@@ -480,10 +486,14 @@ class ExpertServicesScreen extends StatelessWidget {
                                             CrossAxisAlignment.start,
                                         children: <Widget>[
                                           Text(s.name,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(
                                                   fontWeight: FontWeight.w900,
                                                   color: AppColors.textDark)),
                                           Text(s.hindiName,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(
                                                   fontSize: 12,
                                                   color: AppColors.textGrey)),

@@ -281,19 +281,20 @@ class CartScreen extends StatelessWidget {
                           fontSize: 12, color: AppColors.textGrey),
                     ),
                     const SizedBox(height: 4),
-                    Row(children: <Widget>[
+                    Wrap(
+                        spacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: <Widget>[
                       Text(money(item.total),
                           style: const TextStyle(
                               fontWeight: FontWeight.w900,
                               color: AppColors.navy)),
-                      if (item.savings > 0) ...<Widget>[
-                        const SizedBox(width: 8),
+                      if (item.savings > 0)
                         Text('Bachat ${money(item.savings)}',
                             style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.green)),
-                      ],
                     ]),
                     const SizedBox(height: 10),
                     QuantityStepper(
@@ -1053,15 +1054,16 @@ class _OrdersScreenState extends State<OrdersScreen> {
                               ],
                             ),
                             const SizedBox(height: 10),
-                            Row(
+                            Wrap(
+                              spacing: 10,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: <Widget>[
-                                Expanded(
-                                  child: Text(
+                                Text(
                                     order.dateLabel,
                                     style: const TextStyle(
                                         fontSize: 12,
                                         color: AppColors.textGrey),
-                                  ),
                                 ),
                                 OutlinedButton.icon(
                                   onPressed: () {
@@ -1273,8 +1275,9 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
                     const SizedBox(height: 12),
                     _LiveRouteMap(progress: progress, delivered: delivered),
                     const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Wrap(
+                      spacing: 16,
+                      runSpacing: 6,
                       children: <Widget>[
                         _mapLegend(
                             Icons.storefront, 'Supplier', AppColors.navy),
@@ -2409,11 +2412,13 @@ class _BulkQuoteScreenState extends State<BulkQuoteScreen> {
                       const Icon(Icons.calendar_month_outlined,
                           color: AppColors.navy),
                       const SizedBox(width: 12),
-                      Text(
+                      Expanded(
+                        child: Text(
                         _date == null
                             ? 'Preferred delivery date select karo'
                             : '${_date!.day}/${_date!.month}/${_date!.year}',
                         style: const TextStyle(color: AppColors.textDark),
+                        ),
                       ),
                     ],
                   ),

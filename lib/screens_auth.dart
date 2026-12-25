@@ -171,18 +171,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   onPageChanged: (int i) => setState(() => _index = i),
                   itemBuilder: (BuildContext context, int i) {
                     final _OnboardingPage page = _pages[i];
-                    return Column(
+                    final double iconBox =
+                        (MediaQuery.sizeOf(context).height * 0.24)
+                            .clamp(110.0, 170.0);
+                    return SingleChildScrollView(
+                      child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: <Widget>[
+                        const SizedBox(height: 12),
                         Container(
-                          width: 170,
-                          height: 170,
+                          width: iconBox,
+                          height: iconBox,
                           decoration: BoxDecoration(
                             color: AppColors.lightBlue,
                             borderRadius: BorderRadius.circular(48),
                           ),
-                          child:
-                              Icon(page.icon, size: 84, color: AppColors.navy),
+                          child: Icon(page.icon,
+                              size: iconBox * 0.5, color: AppColors.navy),
                         ),
                         const SizedBox(height: 36),
                         Text(
@@ -204,7 +209,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             height: 1.5,
                           ),
                         ),
+                        const SizedBox(height: 12),
                       ],
+                      ),
                     );
                   },
                 ),

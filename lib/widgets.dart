@@ -42,6 +42,98 @@ int gridColumns(double width, {int phone = 4, int tablet = 6}) {
   return phone;
 }
 
+
+/// Text scale factor (user ne font bada kiya ho to 1.3 tak).
+double appTextScale(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(1).clamp(0.85, 1.4);
+
+/// Product card ki photo height card width ke hisaab se:
+/// chhota phone = chhoti photo, taaki price ke liye jagah bache.
+double productCardImageHeight(double cardWidth) =>
+    ((cardWidth - 16) * 0.66).clamp(76.0, 118.0);
+
+/// Product card ki kul height: photo + saara text + price.
+/// Grid ko yahi height di jati hai (mainAxisExtent), isliye
+/// kisi bhi phone par price neeche kat-ti nahi.
+double productCardExtent(double cardWidth, double scale,
+    {bool showSupplier = true}) {
+  final double s = scale.clamp(0.85, 1.4);
+  return 16 + // card padding upar+neeche
+      productCardImageHeight(cardWidth) +
+      17 + // ADD button overlap ki jagah
+      15 * s + // brand
+      2 +
+      36 * s + // naam (2 line reserve)
+      (showSupplier ? 3 + 16 * s : 0) + // supplier + distance (1 line)
+      15 * s + // per unit / pack line
+      4 +
+      23 * s + // price
+      6; // safety buffer
+}
+
+/// Product grid delegate: fixed aspect ratio ki jagah content
+/// ke hisaab se height, har screen width par sahi.
+SliverGridDelegate productGridDelegate({
+  required BuildContext context,
+  required double width,
+  required int cols,
+  double spacing = 12,
+  bool showSupplier = true,
+}) {
+  final double cardWidth = (width - spacing * (cols - 1)) / cols;
+  return SliverGridDelegateWithFixedCrossAxisCount(
+    crossAxisCount: cols,
+    crossAxisSpacing: spacing,
+    mainAxisSpacing: spacing,
+    mainAxisExtent:
+        productCardExtent(cardWidth, appTextScale(context), showSupplier: showSupplier),
+  );
+}
+
+/// Category tile ki kul height: photo + naam (2 line reserve).
+double categoryTileExtent(double tileWidth, double scale) {
+  final double s = scale.clamp(0.85, 1.4);
+  return (tileWidth * 0.92).clamp(56.0, 120.0) + 8 + 36 * s + 4;
+}
+
+SliverGridDelegate categoryGridDelegate({
+  required BuildContext context,
+  required double width,
+  required int cols,
+  double spacing = 12,
+  double mainSpacing = 14,
+}) {
+  final double tileWidth = (width - spacing * (cols - 1)) / cols;
+  return SliverGridDelegateWithFixedCrossAxisCount(
+    crossAxisCount: cols,
+    crossAxisSpacing: spacing,
+    mainAxisSpacing: mainSpacing,
+    mainAxisExtent: categoryTileExtent(tileWidth, appTextScale(context)),
+  );
+}
+
+/// Supplier card ki kul height (home horizontal + nearby grid dono).
+double supplierCardExtent(double cardWidth, double scale) {
+  final double s = scale.clamp(0.85, 1.4);
+  final double img = (cardWidth * 0.40).clamp(82.0, 112.0);
+  return img + 24 + 20 * s + 4 + 17 * s + 8 + 16 * s + 4;
+}
+
+SliverGridDelegate supplierGridDelegate({
+  required BuildContext context,
+  required double width,
+  required int cols,
+  double spacing = 16,
+}) {
+  final double cardWidth = (width - spacing * (cols - 1)) / cols;
+  return SliverGridDelegateWithFixedCrossAxisCount(
+    crossAxisCount: cols,
+    crossAxisSpacing: spacing,
+    mainAxisSpacing: 18,
+    mainAxisExtent: supplierCardExtent(cardWidth, appTextScale(context)),
+  );
+}
+
 class SectionTitle extends StatelessWidget {
   final String title;
   final String? actionLabel;
@@ -79,13 +171,17 @@ class SectionTitle extends StatelessWidget {
             ),
           ),
           if (actionLabel != null)
-            TextButton(
-              onPressed: onAction,
-              child: Text(
-                actionLabel!,
-                style: const TextStyle(
-                  color: AppColors.orange,
-                  fontWeight: FontWeight.w700,
+            Flexible(
+              child: TextButton(
+                onPressed: onAction,
+                child: Text(
+                  actionLabel!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.orange,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),
@@ -302,11 +398,10 @@ class ProductGridShimmer extends StatelessWidget {
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: 0.62),
+      gridDelegate: productGridDelegate(
+          context: context,
+          width: MediaQuery.sizeOf(context).width - 32,
+          cols: 2),
       itemCount: 6,
       itemBuilder: (BuildContext context, int i) => Container(
         padding: const EdgeInsets.all(8),
@@ -487,7 +582,7 @@ class AddToCartButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double h = compact ? 36 : 46;
+    final double h = (compact ? 36 : 46) * appTextScale(context).clamp(1.0, 1.3);
     Widget child;
     if (!product.inStock) {
       child = Container(
@@ -520,7 +615,9 @@ class AddToCartButton extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.orange, width: 1.6),
             ),
-            child: Column(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
                 const Text('ADD',
@@ -537,6 +634,7 @@ class AddToCartButton extends StatelessWidget {
                           color: AppColors.textGrey,
                           height: 1.05)),
               ],
+              ),
             ),
           ),
         ),
@@ -676,7 +774,11 @@ class FloatingCartBar extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 9),
-                        child: Row(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                              maxWidth:
+                                  MediaQuery.sizeOf(context).width - 84),
+                          child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
                             if (items.isNotEmpty) ...<Widget>[
@@ -718,7 +820,8 @@ class FloatingCartBar extends StatelessWidget {
                                   color: Colors.white, size: 22),
                               const SizedBox(width: 10),
                             ],
-                            Column(
+                            Flexible(
+                              child: Column(
                               mainAxisSize: MainAxisSize.min,
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
@@ -732,17 +835,21 @@ class FloatingCartBar extends StatelessWidget {
                                     productTypes > 0
                                         ? '$productTypes ${productTypes == 1 ? 'product' : 'products'} • $itemCount units • ${money(total)}'
                                         : '$itemCount units • ${money(total)}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                         color: Colors.white70,
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
                                         height: 1.1)),
                               ],
+                              ),
                             ),
                             const SizedBox(width: 10),
                             const Icon(Icons.arrow_forward,
                                 color: AppColors.orange, size: 19),
                           ],
+                          ),
                         ),
                       ),
                     ),
@@ -780,7 +887,7 @@ class CategoryTile extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           SizedBox(
-            height: 34,
+            height: 36 * appTextScale(context),
             child: Text(
               category.name,
               maxLines: 2,
@@ -811,6 +918,7 @@ class SupplierCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Supplier s = supplier;
+    final double scale = appTextScale(context);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(18),
@@ -828,12 +936,16 @@ class SupplierCard extends StatelessWidget {
               children: <Widget>[
                 Opacity(
                   opacity: supplierOpenNow(s) ? 1 : 0.55,
-                  child: MaterialImage(
-                    imageUrl: s.imageUrl,
-                    fallbackName:
-                        s.categories.isNotEmpty ? s.categories.first : 'Cement',
-                    height: 104,
-                    radius: 0,
+                  child: LayoutBuilder(
+                    builder: (BuildContext context, BoxConstraints c) =>
+                        MaterialImage(
+                      imageUrl: s.imageUrl,
+                      fallbackName: s.categories.isNotEmpty
+                          ? s.categories.first
+                          : 'Cement',
+                      height: (c.maxWidth * 0.40).clamp(82.0, 112.0),
+                      radius: 0,
+                    ),
                   ),
                 ),
                 Positioned(
@@ -870,7 +982,9 @@ class SupplierCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(
+                  SizedBox(
+                    height: 20 * scale,
+                    child: Text(
                     s.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -879,16 +993,23 @@ class SupplierCard extends StatelessWidget {
                       fontSize: 15,
                       color: AppColors.textDark,
                     ),
+                    ),
                   ),
                   const SizedBox(height: 4),
-                  Row(
+                  SizedBox(
+                    height: 17 * scale,
+                    child: Row(
                     children: <Widget>[
                       const Icon(Icons.star, size: 15, color: AppColors.orange),
                       const SizedBox(width: 3),
-                      Text('${s.rating} (${s.reviews})',
-                          style: const TextStyle(
-                              fontSize: 12, color: AppColors.textGrey)),
-                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Text('${s.rating} (${s.reviews})',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 12, color: AppColors.textGrey)),
+                      ),
+                      const SizedBox(width: 8),
                       const Icon(Icons.location_on,
                           size: 14, color: AppColors.orange),
                       const SizedBox(width: 2),
@@ -902,14 +1023,18 @@ class SupplierCard extends StatelessWidget {
                                 color: AppColors.textDark)),
                       ),
                     ],
+                    ),
                   ),
                   if (s.categories.isNotEmpty) ...<Widget>[
                     const SizedBox(height: 8),
-                    Text(s.categories.take(3).join(' • '),
+                    SizedBox(
+                      height: 16 * scale,
+                      child: Text(s.categories.take(3).join(' • '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                             fontSize: 11.5, color: AppColors.textGrey)),
+                    ),
                   ],
                 ],
               ),
@@ -958,9 +1083,13 @@ class SmallBadge extends StatelessWidget {
           Icon(icon, size: 11, color: fg),
           const SizedBox(width: 2)
         ],
-        Text(label,
-            style: TextStyle(
-                fontSize: 10, fontWeight: FontWeight.w800, color: fg)),
+        Flexible(
+          child: Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontSize: 10, fontWeight: FontWeight.w800, color: fg)),
+        ),
       ]),
     );
   }
@@ -1026,6 +1155,7 @@ class ProductCard extends StatelessWidget {
     final String displayUnit = (variant != null && variant.unit.isNotEmpty)
         ? variant.unit
         : product.unit;
+    final double scale = appTextScale(context);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(18),
@@ -1037,130 +1167,174 @@ class ProductCard extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         padding: const EdgeInsets.all(8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Stack(
-              clipBehavior: Clip.none,
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints c) {
+            // Photo height card width ke hisaab se: chhote phone par
+            // chhoti photo, taaki naam/supplier/price kabhi na kate.
+            final double imgH = productCardImageHeight(c.maxWidth + 16);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Opacity(
-                  opacity: product.inStock ? 1 : 0.45,
-                  child: ProductVisual(product: product, height: 104),
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: <Widget>[
+                    Opacity(
+                      opacity: product.inStock ? 1 : 0.45,
+                      child: ProductVisual(product: product, height: imgH),
+                    ),
+                    if (displayDiscount > 0)
+                      Positioned(
+                        top: 6,
+                        left: 6,
+                        child: SmallBadge(
+                            label: '$displayDiscount% OFF',
+                            bg: AppColors.green,
+                            fg: Colors.white),
+                      ),
+                    if (!product.inStock)
+                      const Positioned(
+                        bottom: 26,
+                        left: 6,
+                        child: SmallBadge(
+                            label: 'Out of Stock',
+                            bg: Colors.red,
+                            fg: Colors.white),
+                      ),
+                    // ADD / stepper photo ke bottom-right par overlap.
+                    // Chhote card par stepper width bhi chhoti, card se
+                    // bahar kabhi nahi jayegi.
+                    Positioned(
+                      right: 2,
+                      bottom: -13,
+                      width: quantity > 0
+                          ? (c.maxWidth < 150 ? c.maxWidth - 4 : 126)
+                          : 72,
+                      child: AddToCartButton(
+                        product: product,
+                        quantity: quantity,
+                        onQuantityChanged: onQuantityChanged,
+                        onVariantSelected: onVariantSelected,
+                        quantityForVariant: quantityForVariant,
+                        compact: true,
+                      ),
+                    ),
+                  ],
                 ),
-                if (displayDiscount > 0)
-                  Positioned(
-                    top: 6,
-                    left: 6,
-                    child: SmallBadge(
-                        label: '$displayDiscount% OFF',
-                        bg: AppColors.green,
-                        fg: Colors.white),
-                  ),
-                if (!product.inStock)
-                  const Positioned(
-                    bottom: 26,
-                    left: 6,
-                    child: SmallBadge(
-                        label: 'Out of Stock',
-                        bg: Colors.red,
-                        fg: Colors.white),
-                  ),
-                // ADD / stepper photo ke bottom-right par overlap
-                Positioned(
-                  right: 2,
-                  bottom: -13,
-                  width: quantity > 0 ? 126 : 72,
-                  child: AddToCartButton(
-                    product: product,
-                    quantity: quantity,
-                    onQuantityChanged: onQuantityChanged,
-                    onVariantSelected: onVariantSelected,
-                    quantityForVariant: quantityForVariant,
-                    compact: true,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 17),
-            Text(
-              product.displayBrand,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textGrey),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              product.name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textDark,
-                height: 1.2,
-              ),
-            ),
-            if (showSupplier) ...<Widget>[
-              const SizedBox(height: 3),
-              Row(children: <Widget>[
-                const Icon(Icons.storefront_outlined,
-                    size: 13, color: AppColors.orange),
-                const SizedBox(width: 3),
-                Expanded(
+                const SizedBox(height: 17),
+                SizedBox(
+                  height: 15 * scale,
                   child: Text(
-                    product.supplierDistanceKm > 0
-                        ? '${product.supplierName} • ${product.supplierDistanceKm.toStringAsFixed(product.supplierDistanceKm % 1 == 0 ? 0 : 1)} km'
-                        : product.supplierName,
-                    maxLines: 2,
+                    product.displayBrand,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                         fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: AppColors.textGrey),
                   ),
                 ),
-              ]),
-            ],
-            Text(
-              variant == null
-                  ? 'per $displayUnit'
-                  : '${variant.label} • per $displayUnit'
-                      '${otherVariantQuantity > 0 ? ' • dusra pack cart mein: $otherVariantQuantity' : ''}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 11,
-                  fontWeight:
-                      variant == null ? FontWeight.normal : FontWeight.w700,
-                  color: variant == null ? AppColors.textGrey : AppColors.navy),
-            ),
-            const Spacer(),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: <Widget>[
-                  Text(money(displayPrice),
-                      style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
-                          color: AppColors.navy)),
-                  if (displayMrp > displayPrice) ...<Widget>[
-                    const SizedBox(width: 6),
-                    Text(money(displayMrp),
-                        style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textGrey,
-                            decoration: TextDecoration.lineThrough)),
-                  ],
+                const SizedBox(height: 2),
+                // Naam ke liye 2 line ki jagah hamesha reserve:
+                // chhota naam ho ya bada, card ki height ek jaisi.
+                SizedBox(
+                  height: 36 * scale,
+                  child: Text(
+                    product.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textDark,
+                      height: 1.2,
+                    ),
+                  ),
+                ),
+                if (showSupplier) ...<Widget>[
+                  const SizedBox(height: 3),
+                  SizedBox(
+                    height: 16 * scale,
+                    child: Row(children: <Widget>[
+                      const Icon(Icons.storefront_outlined,
+                          size: 13, color: AppColors.orange),
+                      const SizedBox(width: 3),
+                      // Supplier naam ek hi line mein, distance alag
+                      // hamesha dikhta hai (naam lamba ho to naam kate,
+                      // distance nahi).
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          product.supplierName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textGrey),
+                        ),
+                      ),
+                      if (product.supplierDistanceKm > 0)
+                        Flexible(
+                          child: Text(
+                          '• ${product.supplierDistanceKm.toStringAsFixed(product.supplierDistanceKm % 1 == 0 ? 0 : 1)} km',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.navy),
+                          ),
+                        ),
+                    ]),
+                  ),
                 ],
-              ),
-            ),
-          ],
+                SizedBox(
+                  height: 15 * scale,
+                  child: Text(
+                    variant == null
+                        ? 'per $displayUnit'
+                        : '${variant.label} • per $displayUnit'
+                            '${otherVariantQuantity > 0 ? ' • dusra pack cart mein: $otherVariantQuantity' : ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: variant == null
+                            ? FontWeight.normal
+                            : FontWeight.w700,
+                        color:
+                            variant == null ? AppColors.textGrey : AppColors.navy),
+                  ),
+                ),
+                const Spacer(),
+                SizedBox(
+                  height: 23 * scale,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: <Widget>[
+                        Text(money(displayPrice),
+                            style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w900,
+                                color: AppColors.navy)),
+                        if (displayMrp > displayPrice) ...<Widget>[
+                          const SizedBox(width: 6),
+                          Text(money(displayMrp),
+                              style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textGrey,
+                                  decoration: TextDecoration.lineThrough)),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -1211,7 +1385,9 @@ class ProductRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             SizedBox(
-              width: 132,
+              // Chhote phone par photo column chhota, text ko jagah mile
+              width: (MediaQuery.sizeOf(context).width * 0.34)
+                  .clamp(104.0, 132.0),
               child: Column(
                 children: <Widget>[
                   Container(
@@ -1266,7 +1442,10 @@ class ProductRow extends StatelessWidget {
                   const SizedBox(height: 6),
                   productBadges(product),
                   const SizedBox(height: 8),
-                  Row(
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: <Widget>[
                       Text(money(displayPrice),
@@ -1283,6 +1462,7 @@ class ProductRow extends StatelessWidget {
                                 decoration: TextDecoration.lineThrough)),
                       ],
                     ],
+                    ),
                   ),
                 ],
               ),
@@ -1320,7 +1500,7 @@ class QuantityStepper extends StatelessWidget {
           visualDensity: VisualDensity.compact,
         );
     return Container(
-      height: 38,
+      height: 38 * appTextScale(context).clamp(1.0, 1.3),
       decoration: BoxDecoration(
           color: AppColors.navy, borderRadius: BorderRadius.circular(999)),
       child: Row(

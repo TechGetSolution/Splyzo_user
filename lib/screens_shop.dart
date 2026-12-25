@@ -275,8 +275,12 @@ class HomeScreen extends StatelessWidget {
                                         state.site,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                            fontSize: 16,
+                                        style: TextStyle(
+                                            fontSize: MediaQuery.sizeOf(context)
+                                                        .width <
+                                                    360
+                                                ? 14.5
+                                                : 16,
                                             fontWeight: FontWeight.w900,
                                             color: AppColors.navy),
                                       ),
@@ -294,10 +298,11 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                // Availability pill: store open ho to 30 min, band ho to Not Available
+                // Availability pill: chhote phone par sirf "30 min",
+                // taaki location ka naam kata na dikhe.
                 Container(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   decoration: BoxDecoration(
                     color: isStoreOpen()
                         ? AppColors.navy
@@ -310,7 +315,11 @@ class HomeScreen extends StatelessWidget {
                       const Icon(Icons.bolt, color: AppColors.orange, size: 16),
                       const SizedBox(width: 4),
                       Text(
-                        isStoreOpen() ? '30 min delivery' : storeOpensLabel(),
+                        isStoreOpen()
+                            ? (MediaQuery.sizeOf(context).width < 400
+                                ? '30 min'
+                                : '30 min delivery')
+                            : storeOpensLabel(),
                         style: const TextStyle(
                             color: Colors.white,
                             fontSize: 12.5,
@@ -411,21 +420,34 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ),
                       SizedBox(height: 12),
-                      Row(
+                      Wrap(
+                        spacing: 16,
+                        runSpacing: 6,
                         children: <Widget>[
-                          Icon(Icons.verified,
-                              color: AppColors.orange, size: 17),
-                          SizedBox(width: 5),
-                          Text('Verified Suppliers',
-                              style:
-                                  TextStyle(color: Colors.white, fontSize: 12)),
-                          SizedBox(width: 16),
-                          Icon(Icons.local_shipping_outlined,
-                              color: AppColors.orange, size: 17),
-                          SizedBox(width: 5),
-                          Text('30 Min Express',
-                              style:
-                                  TextStyle(color: Colors.white, fontSize: 12)),
+                          Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                            Icon(Icons.verified,
+                                color: AppColors.orange, size: 17),
+                            SizedBox(width: 5),
+                            Flexible(
+                              child: Text('Verified Suppliers',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                      color: Colors.white, fontSize: 12)),
+                            ),
+                          ]),
+                          Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                            Icon(Icons.local_shipping_outlined,
+                                color: AppColors.orange, size: 17),
+                            SizedBox(width: 5),
+                            Flexible(
+                              child: Text('30 Min Express',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                      color: Colors.white, fontSize: 12)),
+                            ),
+                          ]),
                         ],
                       ),
                       SizedBox(height: 14),
@@ -493,8 +515,10 @@ class HomeScreen extends StatelessWidget {
                       color: AppColors.textGrey, fontSize: 12.5),
                 ),
                 const SizedBox(height: 12),
-                SizedBox(
-                  height: 218,
+                LayoutBuilder(builder: (BuildContext context, BoxConstraints bc) {
+                  final double cardW = bc.maxWidth * 0.84 - 12;
+                  return SizedBox(
+                  height: supplierCardExtent(cardW, appTextScale(context)),
                   child: Builder(builder: (BuildContext context) {
                     final List<Supplier> sorted =
                         List<Supplier>.from(state.suppliers)
@@ -519,7 +543,8 @@ class HomeScreen extends StatelessWidget {
                       },
                     );
                   }),
-                ),
+                  );
+                }),
                 SectionTitle(
                   title: 'Popular Categories',
                   actionLabel: 'View All →',
@@ -530,15 +555,16 @@ class HomeScreen extends StatelessWidget {
                     return GridView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: c.maxWidth >= 900
+                      gridDelegate: categoryGridDelegate(
+                        context: context,
+                        width: c.maxWidth,
+                        cols: c.maxWidth >= 900
                             ? 6
                             : c.maxWidth >= 600
                                 ? 5
                                 : 4,
-                        crossAxisSpacing: 10,
-                        mainAxisSpacing: 10,
-                        childAspectRatio: 0.74,
+                        spacing: 10,
+                        mainSpacing: 12,
                       ),
                       itemCount: state.categories.length > 12
                           ? 12
@@ -625,12 +651,8 @@ class HomeScreen extends StatelessWidget {
                     return GridView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: cols,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 0.60,
-                      ),
+                      gridDelegate: productGridDelegate(
+                          context: context, width: c.maxWidth, cols: cols),
                       itemCount: deals.length,
                       itemBuilder: (BuildContext context, int i) {
                         final Product p = deals[i];
@@ -742,11 +764,8 @@ class HomeScreen extends StatelessWidget {
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: cols,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 0.68),
+          gridDelegate: productGridDelegate(
+              context: context, width: c.maxWidth, cols: cols),
           itemCount: items.length,
           itemBuilder: (BuildContext context, int i) {
             final Product p = items[i];
@@ -968,12 +987,12 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                       return GridView.builder(
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount:
-                              gridColumns(c.maxWidth, phone: 4, tablet: 6),
-                          crossAxisSpacing: 16,
-                          mainAxisSpacing: 18,
-                          childAspectRatio: 0.74,
+                        gridDelegate: categoryGridDelegate(
+                          context: context,
+                          width: c.maxWidth,
+                          cols: gridColumns(c.maxWidth, phone: 4, tablet: 6),
+                          spacing: 16,
+                          mainSpacing: 18,
                         ),
                         itemCount: cats.length,
                         itemBuilder: (BuildContext context, int i) {
@@ -1461,7 +1480,9 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                                     ? 4
                                     : c.maxWidth >= 520
                                         ? 3
-                                        : 2;
+                                        : c.maxWidth >= 250
+                                            ? 2
+                                            : 1;
                                 return ListView(
                                   padding: const EdgeInsets.fromLTRB(
                                       12, 12, 12, 120),
@@ -1470,13 +1491,11 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                                       shrinkWrap: true,
                                       physics:
                                           const NeverScrollableScrollPhysics(),
-                                      gridDelegate:
-                                          SliverGridDelegateWithFixedCrossAxisCount(
-                                        crossAxisCount: cols,
-                                        crossAxisSpacing: 12,
-                                        mainAxisSpacing: 12,
-                                        childAspectRatio: 0.64,
-                                      ),
+                                      gridDelegate: productGridDelegate(
+                                          context: context,
+                                          width: c.maxWidth - 24,
+                                          cols: cols,
+                                          showSupplier: false),
                                       itemCount: products.length,
                                       itemBuilder:
                                           (BuildContext context, int i) {
@@ -1558,12 +1577,8 @@ class ProductListScreen extends StatelessWidget {
                               : 2;
                       return GridView.builder(
                         padding: const EdgeInsets.only(top: 16, bottom: 32),
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: cols,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                          childAspectRatio: 0.66,
-                        ),
+                        gridDelegate: productGridDelegate(
+                            context: context, width: c.maxWidth, cols: cols),
                         itemCount: products.length,
                         itemBuilder: (BuildContext context, int i) {
                           final Product p = products[i];
@@ -1804,12 +1819,8 @@ class _NearbySuppliersScreenState extends State<NearbySuppliersScreen> {
                       return GridView.builder(
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: cols,
-                          crossAxisSpacing: 16,
-                          mainAxisSpacing: 18,
-                          childAspectRatio: 0.74,
-                        ),
+                        gridDelegate: supplierGridDelegate(
+                            context: context, width: c.maxWidth, cols: cols),
                         itemCount: suppliers.length,
                         itemBuilder: (BuildContext context, int i) {
                           final Supplier sup = suppliers[i];
@@ -2217,24 +2228,36 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
                     Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
                       const Icon(Icons.star, size: 16, color: AppColors.orange),
                       const SizedBox(width: 4),
-                      Text('${s.rating} (${s.reviews} reviews)',
-                          style: const TextStyle(color: AppColors.textGrey)),
+                      Flexible(
+                        child: Text('${s.rating} (${s.reviews} reviews)',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: AppColors.textGrey)),
+                      ),
                     ]),
                     Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
                       const Icon(Icons.location_on,
                           size: 16, color: AppColors.orange),
                       const SizedBox(width: 4),
-                      Text('${s.distanceLabel} away • ${s.area}',
-                          style: const TextStyle(
-                              color: AppColors.textDark,
-                              fontWeight: FontWeight.w700)),
+                      Flexible(
+                        child: Text('${s.distanceLabel} away • ${s.area}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                color: AppColors.textDark,
+                                fontWeight: FontWeight.w700)),
+                      ),
                     ]),
                     Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
                       const Icon(Icons.schedule_outlined,
                           size: 16, color: AppColors.orange),
                       const SizedBox(width: 4),
-                      Text(s.timing,
-                          style: const TextStyle(color: AppColors.textGrey)),
+                      Flexible(
+                        child: Text(s.timing,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: AppColors.textGrey)),
+                      ),
                     ]),
                   ],
                 ),
@@ -2517,11 +2540,10 @@ class _SearchScreenState extends State<SearchScreen> {
                     return GridView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: gridColumns(c.maxWidth, phone: 3),
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 0.88,
+                      gridDelegate: categoryGridDelegate(
+                        context: context,
+                        width: c.maxWidth,
+                        cols: gridColumns(c.maxWidth, phone: 3),
                       ),
                       itemCount: state.categories.length > 8
                           ? 8
