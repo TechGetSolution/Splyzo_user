@@ -66,5 +66,7 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Splyzo aapke paas ki dukaanen aur material distance ke saath dikhane ke liye location use karta hai.</string>
 </dict>
 </plist>

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_state.dart';
+import 'location_service.dart';
 import 'screens_auth.dart';
 import 'screens_help.dart';
 import 'screens_order.dart';
@@ -20,6 +21,46 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Home page khulte hi location flow: permission mili ho to current
+    // location fetch karke nearby suppliers/items sort karo; na mili ho
+    // to pehle samjhane wali sheet dikhao.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _locationFlow());
+  }
+
+  Future<void> _locationFlow() async {
+    final AppState state = widget.state;
+    if (state.hasUserLocation || state.locationPromptShown) return;
+    final LocationStatus status =
+        await state.locationService.checkPermission();
+    if (!mounted) return;
+    switch (status) {
+      case LocationStatus.granted:
+        final LocationResult r =
+            await state.locationService.fetchCurrent();
+        if (!mounted) return;
+        if (r.status == LocationStatus.granted && r.location != null) {
+          state.applyUserLocation(r.location!.latitude,
+              r.location!.longitude, r.location!.label);
+        } else {
+          state.setLocationStatus(r.status);
+        }
+        break;
+      case LocationStatus.denied:
+        await showLocationPermissionSheet(context, state);
+        break;
+      case LocationStatus.serviceOff:
+      case LocationStatus.deniedForever:
+        // Banner dikhega, wahan se settings khul sakti hai.
+        state.setLocationStatus(status);
+        break;
+      default:
+        state.setLocationStatus(status);
+    }
+  }
 
   void _go(int i) => setState(() => _index = i);
 

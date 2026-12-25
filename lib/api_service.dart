@@ -108,6 +108,21 @@ class ApiService {
     return _asList(_decode(res)).map(Supplier.fromJson).toList();
   }
 
+  /// User ki current location ke paas wale suppliers, distance ke order mein.
+  Future<List<Supplier>> fetchNearbySuppliers(double lat, double lng,
+      {double radiusKm = 15}) async {
+    final http.Response res = await http
+        .get(
+            _uri('/suppliers/nearby', <String, String>{
+              'lat': lat.toString(),
+              'lng': lng.toString(),
+              'radiusKm': radiusKm.toString(),
+            }),
+            headers: _headers)
+        .timeout(const Duration(seconds: 5));
+    return _asList(_decode(res)).map(Supplier.fromJson).toList();
+  }
+
   Future<List<Product>> fetchProducts({
     String? search,
     String? categoryId,

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' hide Category;
 
 import 'api_service.dart';
 import 'demo_data.dart';
+import 'location_service.dart';
 import 'models.dart';
 
 /// Poori app ka state. ChangeNotifier based hai, koi extra package nahi.
@@ -70,6 +71,137 @@ class AppState extends ChangeNotifier {
   final List<ServiceBooking> bookings = <ServiceBooking>[];
   int _bookingCounter = 5001;
 
+  // ---- Location (app ka main concept: nearby suppliers) ----
+  final LocationService locationService = LocationService();
+  LocationStatus locationStatus = LocationStatus.unknown;
+  double? userLatitude;
+  double? userLongitude;
+  String locationLabel = '';
+  bool locationPromptShown = false;
+
+  bool get hasUserLocation => userLatitude != null && userLongitude != null;
+
+  /// Suppliers hamesha distance ke order mein, sabse nazdeek pehle.
+  List<Supplier> get suppliersByDistance {
+    final List<Supplier> out = List<Supplier>.from(suppliers);
+    out.sort((Supplier a, Supplier b) =>
+        a.distanceKm.compareTo(b.distanceKm));
+    return out;
+  }
+
+  /// Current location mil gayi: header area badlo, har supplier ki asli
+  /// distance calculate karo, suppliers aur items nazdeek pehle sort karo.
+  /// Backend ke suppliers ke paas lat/lng ho to wahi use hota hai; demo
+  /// suppliers ko user ke aas-paas relative offset par rakha jata hai.
+  void applyUserLocation(double lat, double lng, String label) {
+    userLatitude = lat;
+    userLongitude = lng;
+    locationLabel = label;
+    locationStatus = LocationStatus.granted;
+    if (label.isNotEmpty) site = label;
+    suppliers = _withDistances(suppliers, lat, lng);
+    _sortProductsBySupplierDistance();
+    notifyListeners();
+    _refreshNearbyFromBackend(lat, lng);
+  }
+
+  List<Supplier> _withDistances(List<Supplier> list, double lat, double lng) {
+    final List<Supplier> out = <Supplier>[];
+    for (int i = 0; i < list.length; i++) {
+      final Supplier s = list[i];
+      double sLat;
+      double sLng;
+      if (s.latitude != null && s.longitude != null) {
+        sLat = s.latitude!;
+        sLng = s.longitude!;
+      } else {
+        final List<double> off =
+            demoSupplierOffsets[i % demoSupplierOffsets.length];
+        sLat = lat + off[0];
+        sLng = lng + off[1];
+      }
+      final double dist = haversineKm(lat, lng, sLat, sLng);
+      out.add(s.copyWith(
+        latitude: sLat,
+        longitude: sLng,
+        distanceKm: double.parse(dist.toStringAsFixed(2)),
+      ));
+    }
+    out.sort((Supplier a, Supplier b) =>
+        a.distanceKm.compareTo(b.distanceKm));
+    return out;
+  }
+
+  /// Items bhi sabse paas wale supplier ke pehle dikhen; ek hi supplier
+  /// ke items ka purana order bana rehta hai (stable sort).
+  void _sortProductsBySupplierDistance() {
+    final Map<String, double> distBySupplier = <String, double>{
+      for (final Supplier s in suppliers) s.id: s.distanceKm,
+    };
+    final List<MapEntry<int, Product>> indexed = <MapEntry<int, Product>>[
+      for (int i = 0; i < products.length; i++) MapEntry<int, Product>(i, products[i]),
+    ];
+    indexed.sort((MapEntry<int, Product> a, MapEntry<int, Product> b) {
+      final double da = distBySupplier[a.value.supplierId] ??
+          a.value.supplierDistanceKm;
+      final double db = distBySupplier[b.value.supplierId] ??
+          b.value.supplierDistanceKm;
+      final int c = da.compareTo(db);
+      return c != 0 ? c : a.key.compareTo(b.key);
+    });
+    products = indexed.map((MapEntry<int, Product> e) {
+      final Product p = e.value;
+      final double? d = distBySupplier[p.supplierId];
+      return d == null ? p : p.copyWith(supplierDistanceKm: d);
+    }).toList();
+  }
+
+  Future<void> _refreshNearbyFromBackend(double lat, double lng) async {
+    try {
+      final List<Supplier> nearby =
+          await api.fetchNearbySuppliers(lat, lng);
+      if (nearby.isEmpty) return;
+      // Backend supplier par photo na ho to demo wali real photo rakho.
+      suppliers = _withDistances(
+          nearby.map((Supplier s) {
+            if (s.imageUrl.isNotEmpty) return s;
+            for (final Supplier d in demoSuppliers) {
+              if (d.name.toLowerCase() == s.name.toLowerCase()) {
+                return s.copyWith(imageUrl: d.imageUrl);
+              }
+            }
+            return s;
+          }).toList(),
+          lat,
+          lng);
+      usingDemoData = false;
+      _sortProductsBySupplierDistance();
+      notifyListeners();
+    } catch (_) {
+      // Backend band hai: demo suppliers user ke aas-paas hi rahenge.
+    }
+  }
+
+  /// Permission nahi mili: app Lal Bazar demo location par chalti rehti
+  /// hai, sirf status yaad rakho taaki banner/settings dikha saken.
+  void setLocationStatus(LocationStatus status) {
+    locationStatus = status;
+    notifyListeners();
+  }
+
+  /// Location dobara fetch karo (refresh button / banner se).
+  Future<LocationResult> refreshLocation() async {
+    setLocationStatus(LocationStatus.fetching);
+    final LocationResult r = await locationService.requestAndFetch();
+    if (r.status == LocationStatus.granted && r.location != null) {
+      applyUserLocation(
+          r.location!.latitude, r.location!.longitude, r.location!.label);
+    } else {
+      setLocationStatus(r.status);
+    }
+    return r;
+  }
+
   String userName = 'Splyzo Customer';
   String phone = '';
   String site = 'Lal Bazar';
@@ -83,7 +215,9 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     try {
       final List<Category> cats = await api.fetchCategories();
-      final List<Supplier> sups = await api.fetchSuppliers();
+      final List<Supplier> sups = hasUserLocation
+          ? await api.fetchNearbySuppliers(userLatitude!, userLongitude!)
+          : await api.fetchSuppliers();
       final List<Product> prods = await api.fetchProducts();
       if (cats.length >= demoCategories.length) {
         // Backend category par image na ho to demo real photo laga do.
@@ -97,7 +231,11 @@ class AppState extends ChangeNotifier {
           return c;
         }).toList());
       }
-      if (sups.isNotEmpty) suppliers = sups;
+      if (sups.isNotEmpty) {
+        suppliers = hasUserLocation
+            ? _withDistances(sups, userLatitude!, userLongitude!)
+            : sups;
+      }
       if (prods.length >= demoProducts.length) {
         // Backend product par image/subcategory na ho to category ki
         // real photo aur pehli subcategory jod do, taaki card khaali na dikhe.

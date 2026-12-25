@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'app_state.dart';
+import 'location_service.dart';
 import 'models.dart';
 import 'screens_features.dart';
 import 'screens_order.dart';
@@ -53,6 +54,175 @@ void openSupplier(BuildContext context, AppState state, Supplier supplier) {
       builder: (_) => SupplierDetailScreen(state: state, supplier: supplier),
     ),
   );
+}
+
+// ---------------- Location permission ----------------
+
+/// Home page pehli baar khulte hi ye sheet: kyun location chahiye,
+/// Allow aur Baad mein. Allow par OS permission maangte hain.
+Future<void> showLocationPermissionSheet(
+    BuildContext context, AppState state) async {
+  state.locationPromptShown = true;
+  final bool? allow = await showModalBottomSheet<bool>(
+    context: context,
+    isDismissible: false,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (BuildContext sheetContext) {
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Container(
+                width: 72,
+                height: 72,
+                decoration: const BoxDecoration(
+                    color: AppColors.lightBlue, shape: BoxShape.circle),
+                child: const Icon(Icons.location_on,
+                    color: AppColors.orange, size: 38),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Apne paas ki dukaanen dekho',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.navy),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Apne paas ki dukaanen dekhne ke liye location allow karo. '
+                'Hum aapke sabse nazdeek wale suppliers aur unka material '
+                'sabse pehle dikhayenge, distance ke saath.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.textGrey, height: 1.4),
+              ),
+              const SizedBox(height: 22),
+              SizedBox(
+                width: double.infinity,
+                height: 54,
+                child: ElevatedButton.icon(
+                  onPressed: () => Navigator.of(sheetContext).pop(true),
+                  icon: const Icon(Icons.my_location),
+                  label: const Text('Location Allow Karo',
+                      style: TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w900)),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () => Navigator.of(sheetContext).pop(false),
+                child: const Text('Baad mein',
+                    style: TextStyle(
+                        color: AppColors.textGrey,
+                        fontWeight: FontWeight.w800)),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  if (!context.mounted) return;
+  if (allow == true) {
+    await requestLocationWithFeedback(context, state);
+  } else if (state.locationStatus == LocationStatus.unknown) {
+    // Baad mein: app demo location par chalegi, banner se dobara hoga.
+    state.setLocationStatus(LocationStatus.denied);
+  }
+}
+
+/// Permission maango, location fetch karo, result ke hisaab se message do.
+Future<void> requestLocationWithFeedback(
+    BuildContext context, AppState state) async {
+  final LocationResult r = await state.refreshLocation();
+  if (!context.mounted) return;
+  final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+  switch (r.status) {
+    case LocationStatus.granted:
+      messenger.showSnackBar(SnackBar(
+          content: Text(
+              'Location mil gayi: ${state.locationLabel}. Paas ki dukaanen pehle dikh rahi hain.')));
+      break;
+    case LocationStatus.serviceOff:
+      messenger.showSnackBar(SnackBar(
+        content: const Text(
+            'Phone ki location (GPS) band hai. Settings se on karo.'),
+        action: SnackBarAction(
+          label: 'Settings',
+          onPressed: () => state.locationService.openLocationSettings(),
+        ),
+      ));
+      break;
+    case LocationStatus.deniedForever:
+      messenger.showSnackBar(SnackBar(
+        content: const Text(
+            'Location permission band hai. App settings se allow karo.'),
+        action: SnackBarAction(
+          label: 'Settings',
+          onPressed: () => state.locationService.openAppSettings(),
+        ),
+      ));
+      break;
+    case LocationStatus.denied:
+      messenger.showSnackBar(const SnackBar(
+          content: Text(
+              'Location allow nahi hui. Abhi Lal Bazar ke paas ki dukaanen dikh rahi hain.')));
+      break;
+    default:
+      messenger.showSnackBar(const SnackBar(
+          content: Text('Location nahi mil paayi. Dobara try karo.')));
+  }
+}
+
+/// Permission na mili ho to home par chhota banner: dobara on karne ke liye.
+class LocationBanner extends StatelessWidget {
+  final AppState state;
+  const LocationBanner({super.key, required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final LocationStatus st = state.locationStatus;
+    if (st != LocationStatus.denied &&
+        st != LocationStatus.deniedForever &&
+        st != LocationStatus.serviceOff) {
+      return const SizedBox.shrink();
+    }
+    final String msg = st == LocationStatus.serviceOff
+        ? 'Phone ki location band hai. On karo, paas ki dukaanen dikhayenge.'
+        : 'Location on karo, apne sabse paas ki dukaanen aur material pehle dekho.';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.lightBlue,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(children: <Widget>[
+        const Icon(Icons.location_off_outlined, color: AppColors.orange),
+        const SizedBox(width: 10),
+        Expanded(
+            child: Text(msg,
+                style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.navy,
+                    fontSize: 12.5))),
+        const SizedBox(width: 8),
+        ElevatedButton(
+          onPressed: () => requestLocationWithFeedback(context, state),
+          style: ElevatedButton.styleFrom(
+              minimumSize: const Size(0, 38),
+              padding: const EdgeInsets.symmetric(horizontal: 14)),
+          child: const Text('Location on karo'),
+        ),
+      ]),
+    );
+  }
 }
 
 // ---------------- Home ----------------
@@ -157,6 +327,7 @@ class HomeScreen extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 32),
               children: <Widget>[
                 const SizedBox(height: 12),
+                LocationBanner(state: state),
                 if (!isStoreOpen()) ...<Widget>[
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -618,6 +789,44 @@ class HomeScreen extends StatelessWidget {
                 const Text('Material isi site par deliver hoga.',
                     style: TextStyle(color: AppColors.textGrey)),
                 const SizedBox(height: 16),
+                InkWell(
+                  onTap: () async {
+                    Navigator.of(sheetContext).pop();
+                    await requestLocationWithFeedback(context, state);
+                  },
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.lightBlue,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.orange, width: 1.4),
+                    ),
+                    child: Row(children: <Widget>[
+                      const Icon(Icons.my_location, color: AppColors.orange),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            const Text('Use current location',
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    color: AppColors.navy)),
+                            Text(
+                                state.hasUserLocation
+                                    ? state.locationLabel
+                                    : 'GPS se apni jagah ke paas ki dukaanen dekho',
+                                style: const TextStyle(
+                                    color: AppColors.textGrey, fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right, color: AppColors.navy),
+                    ]),
+                  ),
+                ),
                 ...state.savedAddresses.map((String a) {
                   final bool selected = a == state.site;
                   return InkWell(
@@ -1458,6 +1667,17 @@ class _NearbySuppliersScreenState extends State<NearbySuppliersScreen> {
               ],
             ),
             actions: <Widget>[
+              IconButton(
+                tooltip: 'Location refresh karo',
+                icon: state.locationStatus == LocationStatus.fetching
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2.4))
+                    : const Icon(Icons.my_location, color: AppColors.orange),
+                onPressed: () =>
+                    requestLocationWithFeedback(context, state),
+              ),
               Padding(
                 padding: const EdgeInsets.only(right: 12),
                 child: SegmentedButton<bool>(
@@ -1550,6 +1770,8 @@ class _NearbySuppliersScreenState extends State<NearbySuppliersScreen> {
                   _SuppliersMap(
                     suppliers: suppliers,
                     site: state.site,
+                    userLatitude: state.userLatitude,
+                    userLongitude: state.userLongitude,
                     onTapSupplier: (Supplier s) =>
                         openSupplier(context, state, s),
                   ),
@@ -1656,14 +1878,20 @@ class _NearbySuppliersScreenState extends State<NearbySuppliersScreen> {
 class _SuppliersMap extends StatelessWidget {
   final List<Supplier> suppliers;
   final String site;
+  final double? userLatitude;
+  final double? userLongitude;
   final ValueChanged<Supplier> onTapSupplier;
   const _SuppliersMap({
     required this.suppliers,
     required this.site,
     required this.onTapSupplier,
+    this.userLatitude,
+    this.userLongitude,
   });
 
-  /// Supplier pin ki position: distance se radius, index se angle.
+  /// Supplier pin ki position: user ki asli location se direction
+  /// (bearing) aur distance ke hisaab se. Coordinates na hon to
+  /// index se angle bana lete hain.
   Offset _pinPos(int i, Supplier s, Size size) {
     final double maxDist = suppliers.isEmpty
         ? 1
@@ -1672,7 +1900,16 @@ class _SuppliersMap extends StatelessWidget {
             .reduce((double a, double b) => math.max(a, b));
     final double r =
         0.16 + 0.30 * (s.distanceKm / (maxDist == 0 ? 1 : maxDist));
-    final double angle = -math.pi / 2 + i * (2 * math.pi / 8) + 0.35;
+    double angle = -math.pi / 2 + i * (2 * math.pi / 8) + 0.35;
+    if (userLatitude != null &&
+        userLongitude != null &&
+        s.latitude != null &&
+        s.longitude != null) {
+      final double dx = (s.longitude! - userLongitude!) *
+          math.cos(userLatitude! * math.pi / 180);
+      final double dy = s.latitude! - userLatitude!;
+      if (dx != 0 || dy != 0) angle = math.atan2(-dy, dx);
+    }
     return Offset(
       size.width * (0.5 + r * math.cos(angle)),
       size.height * (0.5 + r * math.sin(angle) * 1.15),

@@ -59,6 +59,8 @@ class Supplier {
   final List<String> categories;
   final String timing;
   final String phone;
+  final double? latitude;
+  final double? longitude;
 
   const Supplier({
     required this.id,
@@ -75,10 +77,40 @@ class Supplier {
     this.categories = const <String>[],
     this.timing = 'Subah 8 baje - Raat 10 baje',
     this.phone = '',
+    this.latitude,
+    this.longitude,
   });
 
-  String get distanceLabel =>
-      distanceKm < 1 ? '${(distanceKm * 1000).round()} m' : '$distanceKm km';
+  String get distanceLabel => distanceKm < 1
+      ? '${(distanceKm * 1000).round()} m'
+      : '${distanceKm.toStringAsFixed(1)} km';
+
+  Supplier copyWith({
+    double? distanceKm,
+    double? latitude,
+    double? longitude,
+    String? area,
+    String? imageUrl,
+  }) {
+    return Supplier(
+      id: id,
+      name: name,
+      rating: rating,
+      reviews: reviews,
+      distanceKm: distanceKm ?? this.distanceKm,
+      openNow: openNow,
+      verified: verified,
+      area: area ?? this.area,
+      about: about,
+      imageUrl: imageUrl ?? this.imageUrl,
+      deliveryMins: deliveryMins,
+      categories: categories,
+      timing: timing,
+      phone: phone,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+    );
+  }
 
   factory Supplier.fromJson(Map<String, dynamic> j) => Supplier(
         id: (j['id'] ?? j['_id'] ?? '').toString(),
@@ -103,6 +135,12 @@ class Supplier {
         timing: (j['timing'] ?? j['openHours'] ?? 'Subah 8 baje - Raat 10 baje')
             .toString(),
         phone: (j['phone'] ?? '').toString(),
+        latitude: j['latitude'] == null && j['lat'] == null
+            ? null
+            : _toDouble(j['latitude'] ?? j['lat']),
+        longitude: j['longitude'] == null && j['lng'] == null
+            ? null
+            : _toDouble(j['longitude'] ?? j['lng']),
       );
 }
 

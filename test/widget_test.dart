@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:splyzo_customer/app_state.dart';
 import 'package:splyzo_customer/demo_data.dart';
+import 'package:splyzo_customer/location_service.dart';
 import 'package:splyzo_customer/models.dart';
 import 'package:splyzo_customer/screens_order.dart';
 import 'package:splyzo_customer/screens_shop.dart';
@@ -425,5 +426,92 @@ void main() {
     await tester.drag(find.byType(ListView).first, const Offset(0, -900));
     await tester.pump();
     expect(find.text('ADD'), findsWidgets);
+  });
+
+  test('location: haversine distance sahi calculate hoti hai', () {
+    // Ek hi jagah = 0 km
+    expect(haversineKm(28.61, 77.20, 28.61, 77.20), closeTo(0, 0.001));
+    // Delhi se ~1 degree uttar ~111 km
+    expect(haversineKm(28.61, 77.20, 29.61, 77.20), closeTo(111.2, 1.5));
+    // Chhoti doori: 0.01 degree lat ~1.11 km
+    expect(haversineKm(28.61, 77.20, 28.62, 77.20), closeTo(1.11, 0.05));
+  });
+
+  test('location milne par suppliers aur items nazdeek pehle sort hote hain',
+      () {
+    final AppState state = AppState();
+    state.applyUserLocation(28.6139, 77.2090, 'Connaught Place, Delhi');
+    expect(state.hasUserLocation, isTrue);
+    expect(state.site, 'Connaught Place, Delhi');
+    expect(state.locationStatus, LocationStatus.granted);
+    // Suppliers distance ke badhte order mein
+    for (int i = 1; i < state.suppliers.length; i++) {
+      expect(state.suppliers[i].distanceKm,
+          greaterThanOrEqualTo(state.suppliers[i - 1].distanceKm));
+    }
+    // Har supplier ke paas coordinates aur asli distance hai
+    for (final Supplier sup in state.suppliers) {
+      expect(sup.latitude, isNotNull);
+      expect(sup.longitude, isNotNull);
+      expect(
+          sup.distanceKm,
+          closeTo(
+              haversineKm(28.6139, 77.2090, sup.latitude!, sup.longitude!),
+              0.02));
+    }
+    // Items: sabse paas wale supplier ka product sabse pehle,
+    // aur product par supplier distance update ho gayi
+    final String nearestId = state.suppliers.first.id;
+    expect(state.products.first.supplierId, nearestId);
+    expect(state.products.first.supplierDistanceKm,
+        state.suppliers.first.distanceKm);
+    double last = -1;
+    for (final Product p in state.products) {
+      expect(p.supplierDistanceKm, greaterThanOrEqualTo(last));
+      last = p.supplierDistanceKm;
+    }
+  });
+
+  test('permission deny par app demo location par chalti rehti hai', () {
+    final AppState state = AppState();
+    state.setLocationStatus(LocationStatus.denied);
+    expect(state.hasUserLocation, isFalse);
+    expect(state.site, 'Lal Bazar');
+    expect(state.suppliers, isNotEmpty);
+    expect(state.products, isNotEmpty);
+    // Deny ke baad bhi cart/order flow band nahi hota
+    state.addToCart(state.products.first, 1);
+    expect(state.cartCount, 1);
+  });
+
+  testWidgets('location permission sheet aur deny banner dikhta hai',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(900, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final AppState state = AppState();
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (BuildContext context) => ElevatedButton(
+            onPressed: () => showLocationPermissionSheet(context, state),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('location allow karo'), findsOneWidget);
+    expect(find.text('Location Allow Karo'), findsOneWidget);
+    expect(find.text('Baad mein'), findsOneWidget);
+    await tester.tap(find.text('Baad mein'));
+    await tester.pumpAndSettle();
+    expect(state.locationStatus, LocationStatus.denied);
+    // Deny ke baad home banner se dobara on kar sakte hain
+    await tester.pumpWidget(
+        MaterialApp(home: Scaffold(body: LocationBanner(state: state))));
+    await tester.pump();
+    expect(find.text('Location on karo'), findsOneWidget);
   });
 }
