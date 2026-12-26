@@ -88,7 +88,7 @@ class _LimitedSaleBannerState extends State<LimitedSaleBanner> {
               children: <Widget>[
                 Text(label,
                     style: const TextStyle(
-                        color: AppColors.navy,
+                        color: AppColors.primary,
                         fontSize: 17,
                         fontWeight: FontWeight.w900)),
                 const Text('bacha hai',
@@ -240,7 +240,7 @@ class _QuantityCalculatorScreenState extends State<QuantityCalculatorScreen> {
                           _result = null;
                         }),
                         labelStyle: TextStyle(
-                          color: _type == t ? Colors.white : AppColors.navy,
+                          color: _type == t ? Colors.white : AppColors.primary,
                           fontWeight: FontWeight.w700,
                         ),
                       ))
@@ -288,7 +288,7 @@ class _QuantityCalculatorScreenState extends State<QuantityCalculatorScreen> {
               Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: AppColors.lightBlue,
+                  color: AppColors.mintSoft,
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Column(
@@ -302,7 +302,7 @@ class _QuantityCalculatorScreenState extends State<QuantityCalculatorScreen> {
                             style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w900,
-                                color: AppColors.navy)),
+                                color: AppColors.primary)),
                       ],
                     ),
                     const SizedBox(height: 10),
@@ -314,7 +314,7 @@ class _QuantityCalculatorScreenState extends State<QuantityCalculatorScreen> {
                       Text(
                         '${product.name} - ${money(_calcVariant(product)?.price ?? product.price)} / ${_calcVariant(product)?.label ?? product.unit}',
                         style: const TextStyle(
-                            fontWeight: FontWeight.w700, color: AppColors.navy),
+                            fontWeight: FontWeight.w700, color: AppColors.primary),
                       ),
                       const SizedBox(height: 12),
                       PrimaryButton(
@@ -403,7 +403,7 @@ class ExpertServicesScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: <Color>[AppColors.navyDark, Color(0xFF14509E)],
+                      colors: <Color>[AppColors.primaryDark, AppColors.primaryLight],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -473,11 +473,11 @@ class ExpertServicesScreen extends StatelessWidget {
                                       width: 48,
                                       height: 48,
                                       decoration: BoxDecoration(
-                                        color: AppColors.lightBlue,
+                                        color: AppColors.mintSoft,
                                         borderRadius: BorderRadius.circular(14),
                                       ),
                                       child: Icon(serviceIcon(s.id),
-                                          color: AppColors.navy, size: 26),
+                                          color: AppColors.primary, size: 26),
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(
@@ -522,7 +522,7 @@ class ExpertServicesScreen extends StatelessWidget {
                                         'Visit ${money(s.visitCharge)} • Din ka ${money(s.dayRate)}',
                                         style: const TextStyle(
                                             fontWeight: FontWeight.w800,
-                                            color: AppColors.navy,
+                                            color: AppColors.primary,
                                             fontSize: 13),
                                       ),
                                     ),
@@ -662,7 +662,7 @@ class _ServiceBookingScreenState extends State<ServiceBookingScreen> {
               Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: AppColors.lightBlue,
+                  color: AppColors.mintSoft,
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Row(
@@ -677,7 +677,7 @@ class _ServiceBookingScreenState extends State<ServiceBookingScreen> {
                               style: const TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w900,
-                                  color: AppColors.navy)),
+                                  color: AppColors.primary)),
                           Text(s.description,
                               style: const TextStyle(
                                   color: AppColors.textGrey, fontSize: 13)),
@@ -739,7 +739,7 @@ class _ServiceBookingScreenState extends State<ServiceBookingScreen> {
                           onSelected: (_) => setState(() => _slot = slot),
                           labelStyle: TextStyle(
                             color:
-                                _slot == slot ? Colors.white : AppColors.navy,
+                                _slot == slot ? Colors.white : AppColors.primary,
                             fontWeight: FontWeight.w700,
                           ),
                         ))
@@ -814,7 +814,7 @@ class BookingConfirmedScreen extends StatelessWidget {
                 style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w900,
-                    color: AppColors.navy)),
+                    color: AppColors.primary)),
             const SizedBox(height: 8),
             Text(
               '${booking.service.name} ${booking.dateLabel} ko ${booking.timeSlot} par aayega.',

@@ -1,24 +1,30 @@
 import 'package:flutter/material.dart';
 
+/// Splyzo Fresh Green theme (2026-12-26, Mohd ne chuna): hard navy nahi,
+/// teal bhi nahi. Primary fresh halka hara, accent garam orange
+/// (logo se mel), background halka cream, safed cards, soft shadows.
 class AppColors {
-  static const Color navy = Color(0xFF0A2A5E);
-  static const Color royal = Color(0xFF1756B8);
-  static const Color accentSoft = Color(0xFFFFE8D6);
-  static const Color navyDark = Color(0xFF041A3D);
-  static const Color orange = Color(0xFFFF7300);
-  static const Color background = Color(0xFFF5F8FD);
-  static const Color lightBlue = Color(0xFFE8F0FE);
-  static const Color textDark = Color(0xFF0E1E38);
-  static const Color textGrey = Color(0xFF5D6E86);
-  static const Color green = Color(0xFF1E9E5A);
-  static const Color border = Color(0xFFDCE7F5);
-  static const Color shadow = Color(0x140A2A5E);
+  static const Color primary = Color(0xFF1E9E4A); // fresh halka hara
+  static const Color primaryLight = Color(0xFF4CC96F); // gradient ka halka sira
+  static const Color primaryDark =
+      Color(0xFF147A38); // gradient ka gehra sira (navy nahi)
+  static const Color logoNavy =
+      Color(0xFF062158); // logo ka exact navy (sample kiya)
+  static const Color orange = Color(0xFFFF7A00); // garam amber-orange accent
+  static const Color accentSoft = Color(0xFFFFEEDD);
+  static const Color background = Color(0xFFF6FBF3); // halka cream
+  static const Color mintSoft = Color(0xFFE3F5E5);
+  static const Color textDark = Color(0xFF1B3320);
+  static const Color textGrey = Color(0xFF5F7263);
+  static const Color green = Color(0xFF16A34A);
+  static const Color border = Color(0xFFDCEEDC);
+  static const Color shadow = Color(0x141E9E4A);
 }
 
 ThemeData buildAppTheme() {
   final ColorScheme scheme = ColorScheme.fromSeed(
-    seedColor: AppColors.navy,
-    primary: AppColors.navy,
+    seedColor: AppColors.primary,
+    primary: AppColors.primary,
     secondary: AppColors.orange,
     surface: Colors.white,
   );
@@ -29,18 +35,18 @@ ThemeData buildAppTheme() {
     fontFamily: 'Roboto',
     appBarTheme: const AppBarTheme(
       backgroundColor: Colors.white,
-      foregroundColor: AppColors.navy,
+      foregroundColor: AppColors.primary,
       elevation: 0,
       centerTitle: false,
       titleTextStyle: TextStyle(
-        color: AppColors.navy,
+        color: AppColors.primary,
         fontSize: 19,
         fontWeight: FontWeight.w800,
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: AppColors.lightBlue.withValues(alpha: 0.65),
+      fillColor: AppColors.mintSoft.withValues(alpha: 0.65),
       hintStyle: const TextStyle(color: AppColors.textGrey, fontSize: 14),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: OutlineInputBorder(
@@ -73,7 +79,7 @@ ThemeData buildAppTheme() {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.navy,
+        foregroundColor: AppColors.primary,
         minimumSize: const Size.fromHeight(54),
         side: const BorderSide(color: AppColors.border),
         shape: RoundedRectangleBorder(
@@ -92,8 +98,8 @@ ThemeData buildAppTheme() {
     ),
     chipTheme: ChipThemeData(
       backgroundColor: Colors.white,
-      selectedColor: AppColors.navy,
-      labelStyle: const TextStyle(color: AppColors.navy, fontSize: 13),
+      selectedColor: AppColors.primary,
+      labelStyle: const TextStyle(color: AppColors.primary, fontSize: 13),
       side: const BorderSide(color: AppColors.border),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),

@@ -45,7 +45,7 @@ class HelpScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: <Color>[AppColors.navyDark, Color(0xFF14509E)],
+                      colors: <Color>[AppColors.primaryDark, AppColors.primaryLight],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -208,9 +208,9 @@ class HelpScreen extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-                color: AppColors.lightBlue,
+                color: AppColors.mintSoft,
                 borderRadius: BorderRadius.circular(12)),
-            child: Icon(icon, color: AppColors.navy, size: 22),
+            child: Icon(icon, color: AppColors.primary, size: 22),
           ),
           const SizedBox(width: 14),
           Expanded(

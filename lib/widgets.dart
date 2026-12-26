@@ -231,7 +231,7 @@ Color categoryColor(String name) {
   if (n.contains('electric')) return const Color(0xFFFFF0E0);
   if (n.contains('plumb')) return const Color(0xFFE6F0FA);
   if (n.contains('tile')) return const Color(0xFFFDECEC);
-  return AppColors.lightBlue;
+  return AppColors.mintSoft;
 }
 
 /// Real photo with sundar fallback: image load fail ho to icon + rang.
@@ -256,13 +256,13 @@ class MaterialImage extends StatelessWidget {
       width: width ?? double.infinity,
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: <Color>[categoryColor(fallbackName), AppColors.lightBlue],
+          colors: <Color>[categoryColor(fallbackName), AppColors.mintSoft],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(radius),
       ),
-      child: Icon(categoryIcon(fallbackName), size: 40, color: AppColors.navy),
+      child: Icon(categoryIcon(fallbackName), size: 40, color: AppColors.primary),
     );
   }
 
@@ -339,9 +339,9 @@ class _ShimmerBoxState extends State<ShimmerBox>
             borderRadius: BorderRadius.circular(widget.radius),
             gradient: LinearGradient(
               colors: <Color>[
-                AppColors.lightBlue,
-                Color.lerp(AppColors.lightBlue, Colors.white, _c.value)!,
-                AppColors.lightBlue,
+                AppColors.mintSoft,
+                Color.lerp(AppColors.mintSoft, Colors.white, _c.value)!,
+                AppColors.mintSoft,
               ],
             ),
           ),
@@ -468,7 +468,7 @@ Future<ProductVariant?> showVariantSheet(BuildContext context, Product product,
                           const SizedBox(width: 8),
                           SmallBadge(
                               label: 'Cart: ${quantityForVariant!.call(v)}',
-                              bg: AppColors.navy,
+                              bg: AppColors.primary,
                               fg: Colors.white),
                         ],
                       ])),
@@ -491,7 +491,7 @@ Future<ProductVariant?> showVariantSheet(BuildContext context, Product product,
                       Text(money(v.price),
                           style: const TextStyle(
                               fontWeight: FontWeight.w900,
-                              color: AppColors.navy,
+                              color: AppColors.primary,
                               fontSize: 16)),
                     ]),
                   ),
@@ -552,7 +552,7 @@ class AddToCartButton extends StatelessWidget {
         height: h,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-            color: AppColors.lightBlue,
+            color: AppColors.mintSoft,
             borderRadius: BorderRadius.circular(12)),
         child: const Text('OUT OF STOCK',
             style: TextStyle(
@@ -606,7 +606,7 @@ class AddToCartButton extends StatelessWidget {
         key: const ValueKey<String>('stepper'),
         height: h,
         decoration: BoxDecoration(
-          color: AppColors.navy,
+          color: AppColors.primary,
           borderRadius: BorderRadius.circular(12),
           boxShadow: compact
               ? const <BoxShadow>[
@@ -726,7 +726,7 @@ class FloatingCartBar extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(28, 6, 28, 12),
                   child: Material(
-                    color: AppColors.navy,
+                    color: AppColors.primary,
                     borderRadius: BorderRadius.circular(999),
                     elevation: 8,
                     shadowColor: Colors.black38,
@@ -860,7 +860,7 @@ class CategoryTile extends StatelessWidget {
                 fontSize: 12.5,
                 height: 1.25,
                 fontWeight: FontWeight.w700,
-                color: AppColors.navy,
+                color: AppColors.primary,
               ),
             ),
           ),
@@ -1091,7 +1091,7 @@ class ProductCard extends StatelessWidget {
                             : FontWeight.w700,
                         color: variant == null
                             ? AppColors.textGrey
-                            : AppColors.navy),
+                            : AppColors.primary),
                   ),
                 ),
                 const Spacer(),
@@ -1107,7 +1107,7 @@ class ProductCard extends StatelessWidget {
                             style: const TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w900,
-                                color: AppColors.navy)),
+                                color: AppColors.primary)),
                         if (displayMrp > displayPrice) ...<Widget>[
                           const SizedBox(width: 6),
                           Text(money(displayMrp),
@@ -1240,7 +1240,7 @@ class ProductRow extends StatelessWidget {
                             style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w900,
-                                color: AppColors.navy)),
+                                color: AppColors.primary)),
                         if (displayMrp > displayPrice) ...<Widget>[
                           const SizedBox(width: 6),
                           Text(money(displayMrp),
@@ -1290,7 +1290,7 @@ class QuantityStepper extends StatelessWidget {
     return Container(
       height: 38 * appTextScale(context).clamp(1.0, 1.3),
       decoration: BoxDecoration(
-          color: AppColors.navy, borderRadius: BorderRadius.circular(999)),
+          color: AppColors.primary, borderRadius: BorderRadius.circular(999)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
@@ -1380,8 +1380,8 @@ class EmptyState extends StatelessWidget {
             width: 110,
             height: 110,
             decoration: const BoxDecoration(
-                color: AppColors.lightBlue, shape: BoxShape.circle),
-            child: Icon(icon, size: 52, color: AppColors.navy),
+                color: AppColors.mintSoft, shape: BoxShape.circle),
+            child: Icon(icon, size: 52, color: AppColors.primary),
           ),
           const SizedBox(height: 16),
           Text(

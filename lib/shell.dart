@@ -151,7 +151,7 @@ class _MainShellState extends State<MainShell> {
                 selectedIndex: _index,
                 onDestinationSelected: _go,
                 backgroundColor: Colors.white,
-                indicatorColor: AppColors.lightBlue,
+                indicatorColor: AppColors.mintSoft,
                 destinations: const <NavigationDestination>[
                   NavigationDestination(
                     icon: Icon(Icons.home_outlined),

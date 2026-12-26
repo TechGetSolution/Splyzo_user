@@ -52,7 +52,7 @@ class CartScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: AppColors.lightBlue,
+                          color: AppColors.mintSoft,
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Row(
@@ -159,7 +159,7 @@ class CartScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: AppColors.lightBlue.withValues(alpha: 0.6),
+                          color: AppColors.mintSoft.withValues(alpha: 0.6),
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: const Row(
@@ -227,7 +227,7 @@ class CartScreen extends StatelessWidget {
           const Expanded(
             child: Text('Splyzo Store',
                 style: TextStyle(
-                    fontWeight: FontWeight.w900, color: AppColors.navy)),
+                    fontWeight: FontWeight.w900, color: AppColors.primary)),
           ),
           Text('${items.length} products',
               style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
@@ -281,7 +281,7 @@ class CartScreen extends StatelessWidget {
                         Text(money(item.total),
                             style: const TextStyle(
                                 fontWeight: FontWeight.w900,
-                                color: AppColors.navy)),
+                                color: AppColors.primary)),
                         if (item.savings > 0)
                           Text('Bachat ${money(item.savings)}',
                               style: const TextStyle(
@@ -572,7 +572,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       Text(opt[2],
                           style: const TextStyle(
                               fontWeight: FontWeight.w800,
-                              color: AppColors.navy)),
+                              color: AppColors.primary)),
                     ]),
                   ),
                 );
@@ -666,10 +666,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                              color: AppColors.lightBlue,
+                              color: AppColors.mintSoft,
                               borderRadius: BorderRadius.circular(12)),
                           child: Icon(mode[1] as IconData,
-                              color: AppColors.navy, size: 22),
+                              color: AppColors.primary, size: 22),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -827,7 +827,7 @@ class OrderPlacedScreen extends StatelessWidget {
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w900,
-                color: AppColors.navy,
+                color: AppColors.primary,
               ),
             ),
             const SizedBox(height: 8),
@@ -948,7 +948,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       selected: _filter == f,
                       onSelected: (_) => setState(() => _filter = f),
                       labelStyle: TextStyle(
-                        color: _filter == f ? Colors.white : AppColors.navy,
+                        color: _filter == f ? Colors.white : AppColors.primary,
                         fontWeight: FontWeight.w700,
                       ),
                     );
@@ -1009,11 +1009,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                   width: 56,
                                   height: 56,
                                   decoration: BoxDecoration(
-                                    color: AppColors.lightBlue,
+                                    color: AppColors.mintSoft,
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: const Icon(Icons.inventory_2_outlined,
-                                      color: AppColors.navy),
+                                      color: AppColors.primary),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
@@ -1038,7 +1038,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                         money(order.total),
                                         style: const TextStyle(
                                             fontWeight: FontWeight.w900,
-                                            color: AppColors.navy),
+                                            color: AppColors.primary),
                                       ),
                                     ],
                                   ),
@@ -1274,7 +1274,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
                       runSpacing: 6,
                       children: <Widget>[
                         _mapLegend(
-                            Icons.storefront, 'Splyzo Store', AppColors.navy),
+                            Icons.storefront, 'Splyzo Store', AppColors.primary),
                         _mapLegend(
                             Icons.local_shipping, 'Truck', AppColors.orange),
                         _mapLegend(Icons.home, 'Aapki site', AppColors.green),
@@ -1289,7 +1289,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.navy,
+                color: AppColors.primary,
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Row(
@@ -1442,10 +1442,10 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
                         width: 52,
                         height: 52,
                         decoration: BoxDecoration(
-                            color: AppColors.lightBlue,
+                            color: AppColors.mintSoft,
                             borderRadius: BorderRadius.circular(12)),
                         child: const Icon(Icons.inventory_2_outlined,
-                            color: AppColors.navy),
+                            color: AppColors.primary),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -1465,7 +1465,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
                       Text(money(order.total),
                           style: const TextStyle(
                               fontWeight: FontWeight.w900,
-                              color: AppColors.navy)),
+                              color: AppColors.primary)),
                     ])
                   else
                     ...order.items.map((CartItem item) => Padding(
@@ -1506,7 +1506,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
                             Text(money(item.total),
                                 style: const TextStyle(
                                     fontWeight: FontWeight.w900,
-                                    color: AppColors.navy)),
+                                    color: AppColors.primary)),
                           ]),
                         )),
                 ],
@@ -1609,7 +1609,7 @@ class _ArrivingPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.navy,
+        color: AppColors.primary,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -1665,7 +1665,7 @@ class _ArrivingPill extends StatelessWidget {
             height: 38,
             decoration: const BoxDecoration(
                 color: Colors.white, shape: BoxShape.circle),
-            child: const Icon(Icons.home, color: AppColors.navy, size: 20),
+            child: const Icon(Icons.home, color: AppColors.primary, size: 20),
           ),
         ],
       ),
@@ -1711,7 +1711,7 @@ class _LiveRouteMap extends StatelessWidget {
                 left: store.dx * c.maxWidth - 17,
                 top: store.dy * c.maxHeight - 34,
                 child: const _MapPin(
-                    icon: Icons.storefront, color: AppColors.navy),
+                    icon: Icons.storefront, color: AppColors.primary),
               ),
               // Ghar / site pin
               Positioned(
@@ -1845,7 +1845,7 @@ class _RouteMapPainter extends CustomPainter {
     canvas.drawPath(
         route,
         Paint()
-          ..color = AppColors.navy.withValues(alpha: 0.25)
+          ..color = AppColors.primary.withValues(alpha: 0.25)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 6
           ..strokeCap = StrokeCap.round
@@ -1879,7 +1879,7 @@ class _RouteMapPainter extends CustomPainter {
     // Route dots
     for (final Offset o in _routePoints) {
       canvas.drawCircle(at(o), 4.5, Paint()..color = Colors.white);
-      canvas.drawCircle(at(o), 3, Paint()..color = AppColors.navy);
+      canvas.drawCircle(at(o), 3, Paint()..color = AppColors.primary);
     }
   }
 
@@ -1918,14 +1918,14 @@ class ProfileScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: AppColors.lightBlue,
+                    color: AppColors.mintSoft,
                     borderRadius: BorderRadius.circular(18),
                   ),
                   child: Row(
                     children: <Widget>[
                       CircleAvatar(
                         radius: 30,
-                        backgroundColor: AppColors.navy,
+                        backgroundColor: AppColors.primary,
                         child: Text(
                           initial,
                           style: const TextStyle(
@@ -2135,10 +2135,10 @@ class ProfileScreen extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: AppColors.lightBlue,
+                color: AppColors.mintSoft,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: AppColors.navy, size: 22),
+              child: Icon(icon, color: AppColors.primary, size: 22),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -2315,7 +2315,7 @@ class _BulkQuoteScreenState extends State<BulkQuoteScreen> {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: AppColors.navy,
+                  color: AppColors.primary,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: const Row(
@@ -2360,7 +2360,7 @@ class _BulkQuoteScreenState extends State<BulkQuoteScreen> {
                     onSelected: (_) => setState(() => _category = c.name),
                     labelStyle: TextStyle(
                       color:
-                          _category == c.name ? Colors.white : AppColors.navy,
+                          _category == c.name ? Colors.white : AppColors.primary,
                       fontWeight: FontWeight.w700,
                     ),
                   );
@@ -2397,14 +2397,14 @@ class _BulkQuoteScreenState extends State<BulkQuoteScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                   decoration: BoxDecoration(
-                    color: AppColors.lightBlue.withValues(alpha: 0.65),
+                    color: AppColors.mintSoft.withValues(alpha: 0.65),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: AppColors.border),
                   ),
                   child: Row(
                     children: <Widget>[
                       const Icon(Icons.calendar_month_outlined,
-                          color: AppColors.navy),
+                          color: AppColors.primary),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
@@ -2431,7 +2431,7 @@ class _BulkQuoteScreenState extends State<BulkQuoteScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.lightBlue,
+                  color: AppColors.mintSoft,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: const Column(

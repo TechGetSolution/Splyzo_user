@@ -70,7 +70,7 @@ Future<void> showLocationPermissionSheet(
                 width: 72,
                 height: 72,
                 decoration: const BoxDecoration(
-                    color: AppColors.lightBlue, shape: BoxShape.circle),
+                    color: AppColors.mintSoft, shape: BoxShape.circle),
                 child: const Icon(Icons.location_on,
                     color: AppColors.orange, size: 38),
               ),
@@ -81,7 +81,7 @@ Future<void> showLocationPermissionSheet(
                 style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w900,
-                    color: AppColors.navy),
+                    color: AppColors.primary),
               ),
               const SizedBox(height: 8),
               const Text(
@@ -188,7 +188,7 @@ class LocationBanner extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.lightBlue,
+        color: AppColors.mintSoft,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border),
       ),
@@ -199,7 +199,7 @@ class LocationBanner extends StatelessWidget {
             child: Text(msg,
                 style: const TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.navy,
+                    color: AppColors.primary,
                     fontSize: 12.5))),
         const SizedBox(width: 8),
         ElevatedButton(
@@ -271,11 +271,11 @@ class HomeScreen extends StatelessWidget {
                                                 ? 14.5
                                                 : 16,
                                             fontWeight: FontWeight.w900,
-                                            color: AppColors.navy),
+                                            color: AppColors.primary),
                                       ),
                                     ),
                                     const Icon(Icons.keyboard_arrow_down,
-                                        size: 20, color: AppColors.navy),
+                                        size: 20, color: AppColors.primary),
                                   ],
                                 ),
                               ],
@@ -294,7 +294,7 @@ class HomeScreen extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   decoration: BoxDecoration(
                     color: isStoreOpen()
-                        ? AppColors.navy
+                        ? AppColors.primary
                         : const Color(0xFF8A94A6),
                     borderRadius: BorderRadius.circular(999),
                   ),
@@ -391,9 +391,9 @@ class HomeScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
                       colors: <Color>[
-                        AppColors.navyDark,
-                        AppColors.navy,
-                        AppColors.royal
+                        AppColors.primaryDark,
+                        AppColors.primary,
+                        AppColors.primaryLight
                       ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -457,11 +457,11 @@ class HomeScreen extends StatelessWidget {
                         SmallBadge(
                             label: 'Chhota order bhi chalega',
                             bg: Colors.white,
-                            fg: AppColors.navy),
+                            fg: AppColors.primary),
                         SmallBadge(
                             label: 'Coupon: SPLYZO10',
                             bg: Colors.white,
-                            fg: AppColors.navy,
+                            fg: AppColors.primary,
                             icon: Icons.local_offer_outlined),
                       ]),
                     ],
@@ -516,7 +516,7 @@ class HomeScreen extends StatelessWidget {
                                 style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w900,
-                                    color: AppColors.navy)),
+                                    color: AppColors.primary)),
                             SizedBox(height: 4),
                             Text(
                                 'Saara material ek hi jagah se, sahi rate aur site tak tez delivery.',
@@ -610,7 +610,7 @@ class HomeScreen extends StatelessWidget {
                               style: TextStyle(
                                   fontSize: 17,
                                   fontWeight: FontWeight.w900,
-                                  color: AppColors.navy)),
+                                  color: AppColors.primary)),
                           SizedBox(height: 4),
                           Text(
                               'Checkout par ye coupon lagao. Max discount Rs 500. No minimum quantity.',
@@ -669,7 +669,7 @@ class HomeScreen extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: AppColors.navy,
+                      color: AppColors.primary,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: const Row(
@@ -796,7 +796,7 @@ class HomeScreen extends StatelessWidget {
                     style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
-                        color: AppColors.navy)),
+                        color: AppColors.primary)),
                 const SizedBox(height: 6),
                 const Text('Material isi site par deliver hoga.',
                     style: TextStyle(color: AppColors.textGrey)),
@@ -811,7 +811,7 @@ class HomeScreen extends StatelessWidget {
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: AppColors.lightBlue,
+                      color: AppColors.mintSoft,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: AppColors.orange, width: 1.4),
                     ),
@@ -825,7 +825,7 @@ class HomeScreen extends StatelessWidget {
                             const Text('Use current location',
                                 style: TextStyle(
                                     fontWeight: FontWeight.w900,
-                                    color: AppColors.navy)),
+                                    color: AppColors.primary)),
                             Text(
                                 state.hasUserLocation
                                     ? state.locationLabel
@@ -835,7 +835,7 @@ class HomeScreen extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const Icon(Icons.chevron_right, color: AppColors.navy),
+                      const Icon(Icons.chevron_right, color: AppColors.primary),
                     ]),
                   ),
                 ),
@@ -992,7 +992,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: AppColors.navy,
+                    color: AppColors.primary,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: const Row(
@@ -1100,7 +1100,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                     style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
-                        color: AppColors.navy)),
+                        color: AppColors.primary)),
                 const SizedBox(height: 12),
                 ...<String>[
                   'All',
@@ -1205,7 +1205,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
             child: ElevatedButton(
               onPressed: () => _suggestForm(context),
               style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.navy,
+                  backgroundColor: AppColors.primary,
                   minimumSize: const Size.fromHeight(50)),
               child: const Text('Suggest a product'),
             ),
@@ -1240,7 +1240,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                         style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w900,
-                            color: AppColors.navy)),
+                            color: AppColors.primary)),
                     const SizedBox(height: 16),
                     TextField(
                       controller: name,
@@ -1347,7 +1347,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                     style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
-                        color: AppColors.navy)),
+                        color: AppColors.primary)),
                 const Text('Select product to add',
                     style: TextStyle(
                         fontSize: 12,
@@ -1384,7 +1384,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                         onPressed: _openFilter,
                         style: IconButton.styleFrom(
                           backgroundColor: _filter == 'All'
-                              ? AppColors.navy
+                              ? AppColors.primary
                               : AppColors.orange,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
@@ -1658,7 +1658,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       selected: _filter == f,
                       onSelected: (_) => setState(() => _filter = f),
                       labelStyle: TextStyle(
-                        color: _filter == f ? Colors.white : AppColors.navy,
+                        color: _filter == f ? Colors.white : AppColors.primary,
                         fontWeight: FontWeight.w700,
                       ),
                     );
@@ -1851,7 +1851,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   child: Row(
                     children: <Widget>[
                       const Icon(Icons.storefront_outlined,
-                          color: AppColors.navy),
+                          color: AppColors.primary),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -1921,14 +1921,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                 SmallBadge(
                                     label:
                                         'Cart: ${widget.state.quantityOfVariant(p.id, v)}',
-                                    bg: AppColors.navy,
+                                    bg: AppColors.primary,
                                     fg: Colors.white),
                               ],
                               const SizedBox(height: 2),
                               Text(money(v.price),
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w800,
-                                      color: AppColors.navy,
+                                      color: AppColors.primary,
                                       fontSize: 13)),
                             ],
                           ),

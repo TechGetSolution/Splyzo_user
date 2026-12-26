@@ -16,14 +16,12 @@ class SplyzoLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Final logo (Logo 10): navy background, SPLYZO + orange pin.
-    // Login (light background) par rounded navy card jaisa dikhega.
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(fontSize * 0.35),
-      child: Image.asset(
-        'assets/logo_wide.png',
-        width: fontSize * 6,
-        fit: BoxFit.contain,
-      ),
+    // Logo ke peeche hamesha AppColors.logoNavy rehta hai (splash/login
+    // header), isliye dabba alag nahi dikhta, poora ek lagta hai.
+    return Image.asset(
+      'assets/logo_wide.png',
+      width: fontSize * 6,
+      fit: BoxFit.contain,
     );
   }
 }
@@ -63,13 +61,8 @@ class _SplashScreenState extends State<SplashScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: <Color>[AppColors.navyDark, AppColors.navy],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
+        // Logo ke navy se exact match, taaki logo ghul jaye.
+        decoration: const BoxDecoration(color: AppColors.logoNavy),
         child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -183,11 +176,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             width: iconBox,
                             height: iconBox,
                             decoration: BoxDecoration(
-                              color: AppColors.lightBlue,
+                              color: AppColors.mintSoft,
                               borderRadius: BorderRadius.circular(48),
                             ),
                             child: Icon(page.icon,
-                                size: iconBox * 0.5, color: AppColors.navy),
+                                size: iconBox * 0.5, color: AppColors.primary),
                           ),
                           const SizedBox(height: 36),
                           Text(
@@ -196,7 +189,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             style: const TextStyle(
                               fontSize: 26,
                               fontWeight: FontWeight.w900,
-                              color: AppColors.navy,
+                              color: AppColors.primary,
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -294,81 +287,100 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: ResponsiveBody(
-          maxWidth: 520,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                const SizedBox(height: 48),
-                const SplyzoLogo(),
-                const SizedBox(height: 28),
-                const Text(
-                  'Welcome to Splyzo',
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.navy,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Apna mobile number daalo, hum OTP bhejenge.',
-                  style: TextStyle(color: AppColors.textGrey, fontSize: 15),
-                ),
-                const SizedBox(height: 32),
-                Form(
-                  key: _formKey,
-                  child: TextFormField(
-                    controller: _phone,
-                    keyboardType: TextInputType.phone,
-                    maxLength: 10,
-                    inputFormatters: <TextInputFormatter>[
-                      FilteringTextInputFormatter.digitsOnly,
-                    ],
-                    decoration: const InputDecoration(
-                      labelText: 'Mobile number',
-                      hintText: '98765 43210',
-                      prefixText: '+91 ',
-                      prefixIcon: Icon(Icons.phone_android_outlined),
-                      counterText: '',
-                    ),
-                    validator: (String? v) {
-                      if (v == null || v.trim().length != 10) {
-                        return 'Sahi 10-digit mobile number daalo';
-                      }
-                      return null;
-                    },
-                  ),
-                ),
-                const SizedBox(height: 20),
-                PrimaryButton(
-                  label: 'Send OTP',
-                  loading: _loading,
-                  onPressed: _sendOtp,
-                ),
-                const SizedBox(height: 14),
-                OutlinedButton(
-                  onPressed: () {
-                    Navigator.of(context).pushAndRemoveUntil(
-                      MaterialPageRoute<void>(
-                        builder: (_) => MainShell(state: widget.state),
-                      ),
-                      (Route<dynamic> r) => false,
-                    );
-                  },
-                  child: const Text('Guest ke roop mein dekho'),
-                ),
-                const SizedBox(height: 20),
-                const Text(
-                  'Demo mode: OTP screen par koi bhi 6-digit OTP chalega (example 123456).',
-                  style: TextStyle(color: AppColors.textGrey, fontSize: 12),
-                ),
-              ],
+      body: Column(
+        children: <Widget>[
+          // Upar navy band logo ke rang se exact match; logo isme ghul jata hai.
+          Container(
+            width: double.infinity,
+            color: AppColors.logoNavy,
+            child: const SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 26),
+                child: Center(child: SplyzoLogo(fontSize: 40)),
+              ),
             ),
           ),
-        ),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: ResponsiveBody(
+                maxWidth: 520,
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      const SizedBox(height: 28),
+                      const Text(
+                        'Welcome to Splyzo',
+                        style: TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Apna mobile number daalo, hum OTP bhejenge.',
+                        style:
+                            TextStyle(color: AppColors.textGrey, fontSize: 15),
+                      ),
+                      const SizedBox(height: 32),
+                      Form(
+                        key: _formKey,
+                        child: TextFormField(
+                          controller: _phone,
+                          keyboardType: TextInputType.phone,
+                          maxLength: 10,
+                          inputFormatters: <TextInputFormatter>[
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                          decoration: const InputDecoration(
+                            labelText: 'Mobile number',
+                            hintText: '98765 43210',
+                            prefixText: '+91 ',
+                            prefixIcon: Icon(Icons.phone_android_outlined),
+                            counterText: '',
+                          ),
+                          validator: (String? v) {
+                            if (v == null || v.trim().length != 10) {
+                              return 'Sahi 10-digit mobile number daalo';
+                            }
+                            return null;
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      PrimaryButton(
+                        label: 'Send OTP',
+                        loading: _loading,
+                        onPressed: _sendOtp,
+                      ),
+                      const SizedBox(height: 14),
+                      OutlinedButton(
+                        onPressed: () {
+                          Navigator.of(context).pushAndRemoveUntil(
+                            MaterialPageRoute<void>(
+                              builder: (_) => MainShell(state: widget.state),
+                            ),
+                            (Route<dynamic> r) => false,
+                          );
+                        },
+                        child: const Text('Guest ke roop mein dekho'),
+                      ),
+                      const SizedBox(height: 20),
+                      const Text(
+                        'Demo mode: OTP screen par koi bhi 6-digit OTP chalega (example 123456).',
+                        style:
+                            TextStyle(color: AppColors.textGrey, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -553,7 +565,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w900,
-                      color: AppColors.navy,
+                      color: AppColors.primary,
                     ),
                   ),
                   const SizedBox(height: 6),
