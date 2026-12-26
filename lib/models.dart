@@ -232,7 +232,7 @@ class Product {
     return variants.first;
   }
 
-  String get displayBrand => brand.isNotEmpty ? brand : supplierName;
+  String get displayBrand => brand.isNotEmpty ? brand : 'Splyzo';
 
   Product copyWith({
     String? imageUrl,

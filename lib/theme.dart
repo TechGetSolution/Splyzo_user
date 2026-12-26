@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  static const Color navy = Color(0xFF0B2E5F);
-  static const Color navyDark = Color(0xFF07203F);
-  static const Color orange = Color(0xFFFF7A00);
-  static const Color background = Color(0xFFF4F7FC);
-  static const Color lightBlue = Color(0xFFEAF1FB);
-  static const Color textDark = Color(0xFF12233F);
-  static const Color textGrey = Color(0xFF6B7A90);
+  static const Color navy = Color(0xFF0A2A5E);
+  static const Color royal = Color(0xFF1756B8);
+  static const Color accentSoft = Color(0xFFFFE8D6);
+  static const Color navyDark = Color(0xFF041A3D);
+  static const Color orange = Color(0xFFFF7300);
+  static const Color background = Color(0xFFF5F8FD);
+  static const Color lightBlue = Color(0xFFE8F0FE);
+  static const Color textDark = Color(0xFF0E1E38);
+  static const Color textGrey = Color(0xFF5D6E86);
   static const Color green = Color(0xFF1E9E5A);
-  static const Color border = Color(0xFFE2E9F4);
+  static const Color border = Color(0xFFDCE7F5);
+  static const Color shadow = Color(0x140A2A5E);
 }
 
 ThemeData buildAppTheme() {
@@ -77,6 +80,14 @@ ThemeData buildAppTheme() {
           borderRadius: BorderRadius.circular(16),
         ),
         textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+      ),
+    ),
+    cardTheme: CardThemeData(
+      color: Colors.white,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: AppColors.border),
       ),
     ),
     chipTheme: ChipThemeData(

@@ -88,8 +88,7 @@ class LocationService {
   /// denied ho to pehle apni samjhane wali sheet dikhti hai.
   Future<LocationStatus> checkPermission() async {
     try {
-      final String? s =
-          await _channel.invokeMethod<String>('checkPermission');
+      final String? s = await _channel.invokeMethod<String>('checkPermission');
       return _statusFrom(s);
     } catch (_) {
       return LocationStatus.unavailable;

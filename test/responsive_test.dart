@@ -24,9 +24,6 @@ void main() {
         'category tab': (AppState s) => CategoriesScreen(state: s),
         'category detail': (AppState s) =>
             CategoryDetailScreen(state: s, category: s.categories.first),
-        'nearby suppliers': (AppState s) => NearbySuppliersScreen(state: s),
-        'supplier detail': (AppState s) =>
-            SupplierDetailScreen(state: s, supplier: s.suppliers.first),
         'product detail': (AppState s) =>
             ProductDetailScreen(state: s, product: s.products.first),
         'search': (AppState s) => SearchScreen(state: s),
@@ -35,7 +32,8 @@ void main() {
         'orders': (AppState s) => OrdersScreen(state: s),
         'tracking': (AppState s) =>
             TrackOrderScreen(state: s, order: s.orders.first),
-        'profile': (AppState s) => ProfileScreen(state: s, onOpenOrders: () {}, onLogout: () {}),
+        'profile': (AppState s) =>
+            ProfileScreen(state: s, onOpenOrders: () {}, onLogout: () {}),
         'help': (AppState s) => HelpScreen(state: s),
         'calculator': (AppState s) => QuantityCalculatorScreen(state: s),
         'expert services': (AppState s) => ExpertServicesScreen(state: s),
@@ -77,7 +75,8 @@ void main() {
   }
 
   for (final Size size in sizes) {
-    testWidgets('responsive ${size.width.toInt()}x${size.height.toInt()}: '
+    testWidgets(
+        'responsive ${size.width.toInt()}x${size.height.toInt()}: '
         'home, category, cart overflow nahi', (WidgetTester tester) async {
       addTearDown(tester.view.reset);
       final AppState state = AppState();

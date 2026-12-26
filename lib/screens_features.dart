@@ -312,7 +312,7 @@ class _QuantityCalculatorScreenState extends State<QuantityCalculatorScreen> {
                     if (product != null && _cartQty > 0) ...<Widget>[
                       const SizedBox(height: 14),
                       Text(
-                        '${product.name} - ${money(_calcVariant(product)?.price ?? product.price)} / ${_calcVariant(product)?.label ?? product.unit} - ${product.supplierName}',
+                        '${product.name} - ${money(_calcVariant(product)?.price ?? product.price)} / ${_calcVariant(product)?.label ?? product.unit}',
                         style: const TextStyle(
                             fontWeight: FontWeight.w700, color: AppColors.navy),
                       ),

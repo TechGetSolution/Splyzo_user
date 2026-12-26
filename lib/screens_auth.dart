@@ -77,7 +77,7 @@ class _SplashScreenState extends State<SplashScreen> {
               const SplyzoLogo(light: true, fontSize: 44),
               const SizedBox(height: 14),
               const Text(
-                'Building Materials\nFrom Trusted Suppliers',
+                'Building Materials\nFrom Splyzo Store',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.white,
@@ -106,13 +106,13 @@ class _OnboardingPage {
 const List<_OnboardingPage> _pages = <_OnboardingPage>[
   _OnboardingPage(
     Icons.storefront_outlined,
-    'Nearby Trusted Suppliers',
-    'Apne area ke verified suppliers se cement, bricks, steel aur sab building material ek hi app mein.',
+    'Splyzo Store Se Delivery',
+    'Cement, bricks, steel aur sab building material Splyzo Store se ek hi app mein.',
   ),
   _OnboardingPage(
     Icons.local_offer_outlined,
     'Best Price, Easy Order',
-    'Prices compare karo, cart mein add karo aur bina dukaan gaye order place karo.',
+    'Sahi rate dekho, cart mein add karo aur bina dukaan gaye order place karo.',
   ),
   _OnboardingPage(
     Icons.local_shipping_outlined,
@@ -176,41 +176,41 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             .clamp(110.0, 170.0);
                     return SingleChildScrollView(
                       child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        const SizedBox(height: 12),
-                        Container(
-                          width: iconBox,
-                          height: iconBox,
-                          decoration: BoxDecoration(
-                            color: AppColors.lightBlue,
-                            borderRadius: BorderRadius.circular(48),
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          const SizedBox(height: 12),
+                          Container(
+                            width: iconBox,
+                            height: iconBox,
+                            decoration: BoxDecoration(
+                              color: AppColors.lightBlue,
+                              borderRadius: BorderRadius.circular(48),
+                            ),
+                            child: Icon(page.icon,
+                                size: iconBox * 0.5, color: AppColors.navy),
                           ),
-                          child: Icon(page.icon,
-                              size: iconBox * 0.5, color: AppColors.navy),
-                        ),
-                        const SizedBox(height: 36),
-                        Text(
-                          page.title,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w900,
-                            color: AppColors.navy,
+                          const SizedBox(height: 36),
+                          Text(
+                            page.title,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 26,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.navy,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          page.subtitle,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            color: AppColors.textGrey,
-                            height: 1.5,
+                          const SizedBox(height: 12),
+                          Text(
+                            page.subtitle,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              color: AppColors.textGrey,
+                              height: 1.5,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
+                          const SizedBox(height: 12),
+                        ],
                       ),
                     );
                   },
@@ -558,7 +558,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'Delivery site ki location sahi rakhne se supplier jaldi delivery karega.',
+                    'Delivery site ki location sahi rakhne se Splyzo jaldi delivery karega.',
                     style: TextStyle(color: AppColors.textGrey),
                   ),
                   const SizedBox(height: 24),

@@ -34,17 +34,15 @@ class _MainShellState extends State<MainShell> {
   Future<void> _locationFlow() async {
     final AppState state = widget.state;
     if (state.hasUserLocation || state.locationPromptShown) return;
-    final LocationStatus status =
-        await state.locationService.checkPermission();
+    final LocationStatus status = await state.locationService.checkPermission();
     if (!mounted) return;
     switch (status) {
       case LocationStatus.granted:
-        final LocationResult r =
-            await state.locationService.fetchCurrent();
+        final LocationResult r = await state.locationService.fetchCurrent();
         if (!mounted) return;
         if (r.status == LocationStatus.granted && r.location != null) {
-          state.applyUserLocation(r.location!.latitude,
-              r.location!.longitude, r.location!.label);
+          state.applyUserLocation(
+              r.location!.latitude, r.location!.longitude, r.location!.label);
         } else {
           state.setLocationStatus(r.status);
         }

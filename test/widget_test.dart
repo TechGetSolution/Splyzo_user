@@ -10,15 +10,13 @@ import 'package:splyzo_customer/shell.dart';
 import 'package:splyzo_customer/widgets.dart';
 
 void main() {
-  test('money Indian format aur supplier timing ek sach', () {
+  test('money Indian format aur store timing ek sach', () {
     expect(money(175610), '₹1,75,610');
     expect(money(12345678), '₹1,23,45,678');
     expect(money(999), '₹999');
-    final Supplier sup = demoSuppliers.first;
-    // Subah 8 se pehle supplier Open Now nahi dikhega
-    expect(supplierOpenNow(sup, DateTime(2026, 12, 25, 7)), isFalse);
-    expect(supplierStatusLabel(sup, DateTime(2026, 12, 25, 7)), 'Opens 8 AM');
-    expect(supplierOpenNow(sup, DateTime(2026, 12, 25, 10)), sup.openNow);
+    expect(isStoreOpen(DateTime(2026, 12, 25, 7)), isFalse);
+    expect(storeOpensLabel(DateTime(2026, 12, 25, 7)), 'Opens 8 AM');
+    expect(isStoreOpen(DateTime(2026, 12, 25, 10)), isTrue);
     // Category popular order + Building Materials maujood
     final List<String> ids =
         AppState.sortCategoriesPopular(demoCategories.reversed.toList())
@@ -268,7 +266,7 @@ void main() {
     await tester.pump();
     expect(find.text('Deliver to'), findsOneWidget);
     expect(find.text(state.site), findsWidgets);
-    // Pill aur supplier cards par ek hi timing sach dikhta hai
+    // Pill par store timing ka ek hi sach dikhta hai
     expect(find.text(isStoreOpen() ? '30 min delivery' : storeOpensLabel()),
         findsWidgets);
     expect(find.byIcon(Icons.mic_none), findsOneWidget);
@@ -369,21 +367,7 @@ void main() {
     expect(find.textContaining('Proceed to Pay'), findsOneWidget);
   });
 
-  test('demo suppliers 8+, photo/distance/rating/category ke saath', () {
-    final AppState state = AppState();
-    expect(state.suppliers.length, greaterThanOrEqualTo(8));
-    for (final Supplier s in state.suppliers) {
-      expect(s.imageUrl, isNotEmpty, reason: s.name);
-      expect(s.categories, isNotEmpty, reason: s.name);
-      expect(s.distanceKm, greaterThan(0));
-      expect(s.deliveryMins, greaterThan(0));
-    }
-    // Product par supplier distance
-    expect(state.products.first.supplierDistanceKm, greaterThan(0));
-    expect(state.products.first.supplierName, isNotEmpty);
-  });
-
-  testWidgets('home par Nearby Suppliers horizontal section dikhta hai',
+  testWidgets('single store: home par Nearby Suppliers nahi, Splyzo Store hai',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(900, 2400);
     tester.view.devicePixelRatio = 1;
@@ -393,62 +377,50 @@ void main() {
         MaterialApp(home: HomeScreen(state: state, onOpenCategories: () {})));
     await tester.pump();
     for (int i = 0;
-        i < 6 && find.text('Nearby Suppliers').evaluate().isEmpty;
+        i < 6 && find.text('Splyzo Store').evaluate().isEmpty;
         i++) {
       await tester.drag(find.byType(ListView).first, const Offset(0, -500));
       await tester.pump();
     }
-    expect(find.text('Nearby Suppliers'), findsOneWidget);
-    expect(find.text('See All →'), findsWidgets);
-    // Sabse nazdeek supplier pehle
-    expect(find.text('Apex Plywood House'), findsOneWidget);
-    expect(find.textContaining('800 m'), findsWidgets);
+    expect(find.text('Splyzo Store'), findsWidgets);
+    expect(find.text('Nearby Suppliers'), findsNothing);
+    expect(find.text('Sharma Traders'), findsNothing);
+    expect(find.text('Gupta Hardware'), findsNothing);
   });
 
-  testWidgets('nearby screen: map pins, toggle, filters, list',
+  testWidgets('product card/detail par dukaan naam nahi, Sold by Splyzo hai',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(900, 2600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final AppState state = AppState();
-    await tester
-        .pumpWidget(MaterialApp(home: NearbySuppliersScreen(state: state)));
+    final Product p = state.products.first;
+    await tester.pumpWidget(
+        MaterialApp(home: ProductDetailScreen(state: state, product: p)));
     await tester.pump();
-    expect(find.text('Nearby Suppliers'), findsOneWidget);
-    expect(find.textContaining('Aap •'), findsOneWidget);
-    expect(find.byIcon(Icons.storefront), findsWidgets);
-    expect(find.text('Open Now'), findsWidgets);
-    expect(find.text('Top Rated'), findsOneWidget);
-    expect(find.text('Fastest'), findsOneWidget);
-    // List toggle
-    await tester.tap(find.text('List'));
-    await tester.pump();
-    expect(find.textContaining('Aap •'), findsNothing);
-    // Open Now filter: band supplier gayab
-    await tester.tap(find.text('Open Now').first);
-    await tester.pump();
-    await tester.drag(find.byType(ListView).first, const Offset(0, -1200));
-    await tester.pump();
-    expect(find.text('Singh Building Mart'), findsNothing);
+    expect(find.text('Sold by Splyzo'), findsOneWidget);
+    expect(find.textContaining('Sold by Sharma'), findsNothing);
+    expect(find.textContaining(p.supplierName), findsNothing);
+    expect(find.text('Call karo'), findsNothing);
+    expect(find.text('Directions'), findsNothing);
   });
 
-  testWidgets('supplier detail: photo, timing, call/directions, products',
+  testWidgets('cart ek hi list: Splyzo Store header, supplier grouping nahi',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(900, 2600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final AppState state = AppState();
-    await tester.pumpWidget(MaterialApp(
-        home: SupplierDetailScreen(
-            state: state, supplier: state.suppliers.first)));
+    // Alag-alag andar ke supplier wale products bhi ek list mein
+    state.addToCart(state.products.first, 1);
+    state.addToCart(state.products[3], 1);
+    await tester.pumpWidget(
+        MaterialApp(home: CartScreen(state: state, onContinueShopping: () {})));
     await tester.pump();
-    expect(find.text('Call karo'), findsOneWidget);
-    expect(find.text('Directions'), findsOneWidget);
-    expect(find.textContaining('km away'), findsOneWidget);
-    expect(find.textContaining('Subah 8'), findsWidgets);
-    await tester.drag(find.byType(ListView).first, const Offset(0, -900));
-    await tester.pump();
-    expect(find.text('ADD'), findsWidgets);
+    expect(find.text('Splyzo Store'), findsOneWidget);
+    expect(find.text('Sharma Traders'), findsNothing);
+    expect(find.text('Gupta Hardware'), findsNothing);
+    expect(find.text('Price Details'), findsOneWidget);
   });
 
   test('location: haversine distance sahi calculate hoti hai', () {
@@ -460,8 +432,7 @@ void main() {
     expect(haversineKm(28.61, 77.20, 28.62, 77.20), closeTo(1.11, 0.05));
   });
 
-  test('location milne par suppliers aur items nazdeek pehle sort hote hain',
-      () {
+  test('location milne par delivery area set hota hai', () {
     final AppState state = AppState();
     state.applyUserLocation(28.6139, 77.2090, 'Connaught Place, Delhi');
     expect(state.hasUserLocation, isTrue);

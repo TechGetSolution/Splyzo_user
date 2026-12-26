@@ -42,7 +42,6 @@ int gridColumns(double width, {int phone = 4, int tablet = 6}) {
   return phone;
 }
 
-
 /// Text scale factor (user ne font bada kiya ho to 1.3 tak).
 double appTextScale(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(1).clamp(0.85, 1.4);
@@ -55,8 +54,7 @@ double productCardImageHeight(double cardWidth) =>
 /// Product card ki kul height: photo + saara text + price.
 /// Grid ko yahi height di jati hai (mainAxisExtent), isliye
 /// kisi bhi phone par price neeche kat-ti nahi.
-double productCardExtent(double cardWidth, double scale,
-    {bool showSupplier = true}) {
+double productCardExtent(double cardWidth, double scale) {
   final double s = scale.clamp(0.85, 1.4);
   return 16 + // card padding upar+neeche
       productCardImageHeight(cardWidth) +
@@ -64,7 +62,6 @@ double productCardExtent(double cardWidth, double scale,
       15 * s + // brand
       2 +
       36 * s + // naam (2 line reserve)
-      (showSupplier ? 3 + 16 * s : 0) + // supplier + distance (1 line)
       15 * s + // per unit / pack line
       4 +
       23 * s + // price
@@ -78,15 +75,13 @@ SliverGridDelegate productGridDelegate({
   required double width,
   required int cols,
   double spacing = 12,
-  bool showSupplier = true,
 }) {
   final double cardWidth = (width - spacing * (cols - 1)) / cols;
   return SliverGridDelegateWithFixedCrossAxisCount(
     crossAxisCount: cols,
     crossAxisSpacing: spacing,
     mainAxisSpacing: spacing,
-    mainAxisExtent:
-        productCardExtent(cardWidth, appTextScale(context), showSupplier: showSupplier),
+    mainAxisExtent: productCardExtent(cardWidth, appTextScale(context)),
   );
 }
 
@@ -109,28 +104,6 @@ SliverGridDelegate categoryGridDelegate({
     crossAxisSpacing: spacing,
     mainAxisSpacing: mainSpacing,
     mainAxisExtent: categoryTileExtent(tileWidth, appTextScale(context)),
-  );
-}
-
-/// Supplier card ki kul height (home horizontal + nearby grid dono).
-double supplierCardExtent(double cardWidth, double scale) {
-  final double s = scale.clamp(0.85, 1.4);
-  final double img = (cardWidth * 0.40).clamp(82.0, 112.0);
-  return img + 24 + 20 * s + 4 + 17 * s + 8 + 16 * s + 4;
-}
-
-SliverGridDelegate supplierGridDelegate({
-  required BuildContext context,
-  required double width,
-  required int cols,
-  double spacing = 16,
-}) {
-  final double cardWidth = (width - spacing * (cols - 1)) / cols;
-  return SliverGridDelegateWithFixedCrossAxisCount(
-    crossAxisCount: cols,
-    crossAxisSpacing: spacing,
-    mainAxisSpacing: 18,
-    mainAxisExtent: supplierCardExtent(cardWidth, appTextScale(context)),
   );
 }
 
@@ -331,18 +304,6 @@ String storeClosedMessage([DateTime? now]) {
 String storeOpensLabel([DateTime? now]) {
   final int hour = (now ?? DateTime.now()).hour;
   return hour < 8 ? 'Opens 8 AM' : 'Opens tomorrow 8 AM';
-}
-
-/// Supplier sach mein open hai ya nahi: store timing AND supplier ka
-/// apna openNow. Home pill, supplier card, detail, filter — sab yahi use
-/// karte hain, taaki "Not Available" ke saath "Open Now" na dikhe.
-bool supplierOpenNow(Supplier supplier, [DateTime? now]) =>
-    isStoreOpen(now) && supplier.openNow;
-
-String supplierStatusLabel(Supplier supplier, [DateTime? now]) {
-  if (supplierOpenNow(supplier, now)) return 'Open Now';
-  if (!isStoreOpen(now)) return storeOpensLabel(now);
-  return 'Closed';
 }
 
 /// Halki chamakti hui loading placeholder (shimmer).
@@ -582,7 +543,8 @@ class AddToCartButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double h = (compact ? 36 : 46) * appTextScale(context).clamp(1.0, 1.3);
+    final double h =
+        (compact ? 36 : 46) * appTextScale(context).clamp(1.0, 1.3);
     Widget child;
     if (!product.inStock) {
       child = Container(
@@ -618,22 +580,22 @@ class AddToCartButton extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                const Text('ADD',
-                    style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.orange,
-                        height: 1.05)),
-                if (product.hasVariants)
-                  Text('${product.variants.length} options',
-                      style: const TextStyle(
-                          fontSize: 8.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textGrey,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  const Text('ADD',
+                      style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.orange,
                           height: 1.05)),
-              ],
+                  if (product.hasVariants)
+                    Text('${product.variants.length} options',
+                        style: const TextStyle(
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textGrey,
+                            height: 1.05)),
+                ],
               ),
             ),
           ),
@@ -776,79 +738,80 @@ class FloatingCartBar extends StatelessWidget {
                             horizontal: 14, vertical: 9),
                         child: ConstrainedBox(
                           constraints: BoxConstraints(
-                              maxWidth:
-                                  MediaQuery.sizeOf(context).width - 84),
+                              maxWidth: MediaQuery.sizeOf(context).width - 84),
                           child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            if (items.isNotEmpty) ...<Widget>[
-                              SizedBox(
-                                width: 34 + (items.take(3).length - 1) * 22,
-                                height: 38,
-                                child: Stack(
-                                  children: <Widget>[
-                                    for (int i = 0;
-                                        i < items.take(3).length;
-                                        i++)
-                                      Positioned(
-                                        left: i * 22.0,
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            border: Border.all(
-                                                color: Colors.white, width: 2),
-                                          ),
-                                          child: ClipOval(
-                                            child: MaterialImage(
-                                              imageUrl:
-                                                  items[i].product.imageUrl,
-                                              fallbackName:
-                                                  items[i].product.categoryName,
-                                              height: 34,
-                                              width: 34,
-                                              radius: 17,
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              if (items.isNotEmpty) ...<Widget>[
+                                SizedBox(
+                                  width: 34 + (items.take(3).length - 1) * 22,
+                                  height: 38,
+                                  child: Stack(
+                                    children: <Widget>[
+                                      for (int i = 0;
+                                          i < items.take(3).length;
+                                          i++)
+                                        Positioned(
+                                          left: i * 22.0,
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                  color: Colors.white,
+                                                  width: 2),
+                                            ),
+                                            child: ClipOval(
+                                              child: MaterialImage(
+                                                imageUrl:
+                                                    items[i].product.imageUrl,
+                                                fallbackName: items[i]
+                                                    .product
+                                                    .categoryName,
+                                                height: 34,
+                                                width: 34,
+                                                radius: 17,
+                                              ),
                                             ),
                                           ),
                                         ),
-                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                              ] else ...<Widget>[
+                                const Icon(Icons.shopping_cart,
+                                    color: Colors.white, size: 22),
+                                const SizedBox(width: 10),
+                              ],
+                              Flexible(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    const Text('View Cart',
+                                        style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w900,
+                                            height: 1.1)),
+                                    Text(
+                                        productTypes > 0
+                                            ? '$productTypes ${productTypes == 1 ? 'product' : 'products'} • $itemCount units • ${money(total)}'
+                                            : '$itemCount units • ${money(total)}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                            color: Colors.white70,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            height: 1.1)),
                                   ],
                                 ),
                               ),
-                              const SizedBox(width: 12),
-                            ] else ...<Widget>[
-                              const Icon(Icons.shopping_cart,
-                                  color: Colors.white, size: 22),
                               const SizedBox(width: 10),
+                              const Icon(Icons.arrow_forward,
+                                  color: AppColors.orange, size: 19),
                             ],
-                            Flexible(
-                              child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                const Text('View Cart',
-                                    style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w900,
-                                        height: 1.1)),
-                                Text(
-                                    productTypes > 0
-                                        ? '$productTypes ${productTypes == 1 ? 'product' : 'products'} • $itemCount units • ${money(total)}'
-                                        : '$itemCount units • ${money(total)}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        height: 1.1)),
-                              ],
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            const Icon(Icons.arrow_forward,
-                                color: AppColors.orange, size: 19),
-                          ],
                           ),
                         ),
                       ),
@@ -902,145 +865,6 @@ class CategoryTile extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Nearby supplier card: real shop photo, naam, distance, rating,
-/// Open/Closed aur delivery time. Home horizontal scroll aur
-/// Nearby Suppliers list dono mein use hota hai.
-class SupplierCard extends StatelessWidget {
-  final Supplier supplier;
-  final VoidCallback onTap;
-  const SupplierCard({super.key, required this.supplier, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final Supplier s = supplier;
-    final double scale = appTextScale(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.border),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Stack(
-              children: <Widget>[
-                Opacity(
-                  opacity: supplierOpenNow(s) ? 1 : 0.55,
-                  child: LayoutBuilder(
-                    builder: (BuildContext context, BoxConstraints c) =>
-                        MaterialImage(
-                      imageUrl: s.imageUrl,
-                      fallbackName: s.categories.isNotEmpty
-                          ? s.categories.first
-                          : 'Cement',
-                      height: (c.maxWidth * 0.40).clamp(82.0, 112.0),
-                      radius: 0,
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 8,
-                  left: 8,
-                  child: SmallBadge(
-                      label: supplierStatusLabel(s),
-                      bg: supplierOpenNow(s) ? AppColors.green : Colors.red,
-                      fg: Colors.white),
-                ),
-                Positioned(
-                  bottom: 8,
-                  right: 8,
-                  child: SmallBadge(
-                      label: '${s.deliveryMins} min',
-                      bg: Colors.white,
-                      fg: AppColors.green,
-                      icon: Icons.bolt),
-                ),
-                if (s.verified)
-                  const Positioned(
-                    top: 8,
-                    right: 8,
-                    child: SmallBadge(
-                        label: 'Verified',
-                        bg: AppColors.navy,
-                        fg: Colors.white,
-                        icon: Icons.verified),
-                  ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  SizedBox(
-                    height: 20 * scale,
-                    child: Text(
-                    s.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 15,
-                      color: AppColors.textDark,
-                    ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  SizedBox(
-                    height: 17 * scale,
-                    child: Row(
-                    children: <Widget>[
-                      const Icon(Icons.star, size: 15, color: AppColors.orange),
-                      const SizedBox(width: 3),
-                      Flexible(
-                        child: Text('${s.rating} (${s.reviews})',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 12, color: AppColors.textGrey)),
-                      ),
-                      const SizedBox(width: 8),
-                      const Icon(Icons.location_on,
-                          size: 14, color: AppColors.orange),
-                      const SizedBox(width: 2),
-                      Flexible(
-                        child: Text('${s.distanceLabel} • ${s.area}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textDark)),
-                      ),
-                    ],
-                    ),
-                  ),
-                  if (s.categories.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      height: 16 * scale,
-                      child: Text(s.categories.take(3).join(' • '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 11.5, color: AppColors.textGrey)),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -1130,8 +954,6 @@ class ProductCard extends StatelessWidget {
   /// Dusre packs mein cart mein kitna hai (chhota note).
   final int otherVariantQuantity;
 
-  /// Category-detail grid mein PDF jaisa saaf card: supplier line nahi.
-  final bool showSupplier;
   const ProductCard({
     super.key,
     required this.product,
@@ -1142,7 +964,6 @@ class ProductCard extends StatelessWidget {
     this.selectedVariant,
     this.quantityForVariant,
     this.otherVariantQuantity = 0,
-    this.showSupplier = true,
   });
 
   @override
@@ -1162,15 +983,19 @@ class ProductCard extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFF0F3F8)),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.border),
+          boxShadow: const <BoxShadow>[
+            BoxShadow(
+                color: AppColors.shadow, blurRadius: 14, offset: Offset(0, 5)),
+          ],
         ),
         clipBehavior: Clip.antiAlias,
         padding: const EdgeInsets.all(8),
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints c) {
             // Photo height card width ke hisaab se: chhote phone par
-            // chhoti photo, taaki naam/supplier/price kabhi na kate.
+            // chhoti photo, taaki naam/price kabhi na kate.
             final double imgH = productCardImageHeight(c.maxWidth + 16);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1250,44 +1075,6 @@ class ProductCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (showSupplier) ...<Widget>[
-                  const SizedBox(height: 3),
-                  SizedBox(
-                    height: 16 * scale,
-                    child: Row(children: <Widget>[
-                      const Icon(Icons.storefront_outlined,
-                          size: 13, color: AppColors.orange),
-                      const SizedBox(width: 3),
-                      // Supplier naam ek hi line mein, distance alag
-                      // hamesha dikhta hai (naam lamba ho to naam kate,
-                      // distance nahi).
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          product.supplierName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textGrey),
-                        ),
-                      ),
-                      if (product.supplierDistanceKm > 0)
-                        Flexible(
-                          child: Text(
-                          '• ${product.supplierDistanceKm.toStringAsFixed(product.supplierDistanceKm % 1 == 0 ? 0 : 1)} km',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.navy),
-                          ),
-                        ),
-                    ]),
-                  ),
-                ],
                 SizedBox(
                   height: 15 * scale,
                   child: Text(
@@ -1302,8 +1089,9 @@ class ProductCard extends StatelessWidget {
                         fontWeight: variant == null
                             ? FontWeight.normal
                             : FontWeight.w700,
-                        color:
-                            variant == null ? AppColors.textGrey : AppColors.navy),
+                        color: variant == null
+                            ? AppColors.textGrey
+                            : AppColors.navy),
                   ),
                 ),
                 const Spacer(),
@@ -1386,8 +1174,8 @@ class ProductRow extends StatelessWidget {
           children: <Widget>[
             SizedBox(
               // Chhote phone par photo column chhota, text ko jagah mile
-              width: (MediaQuery.sizeOf(context).width * 0.34)
-                  .clamp(104.0, 132.0),
+              width:
+                  (MediaQuery.sizeOf(context).width * 0.34).clamp(104.0, 132.0),
               child: Column(
                 children: <Widget>[
                   Container(
@@ -1433,7 +1221,7 @@ class ProductRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     product.inStock
-                        ? '${variant != null ? '${variant.label} • ' : ''}per $displayUnit • ${product.supplierName}'
+                        ? '${variant != null ? '${variant.label} • ' : ''}per $displayUnit'
                             '${otherVariantQuantity > 0 ? ' • dusra pack cart mein: $otherVariantQuantity' : ''}'
                         : 'per $displayUnit • Out of stock',
                     style: const TextStyle(
@@ -1446,22 +1234,22 @@ class ProductRow extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: <Widget>[
-                      Text(money(displayPrice),
-                          style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w900,
-                              color: AppColors.navy)),
-                      if (displayMrp > displayPrice) ...<Widget>[
-                        const SizedBox(width: 6),
-                        Text(money(displayMrp),
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: <Widget>[
+                        Text(money(displayPrice),
                             style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textGrey,
-                                decoration: TextDecoration.lineThrough)),
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                                color: AppColors.navy)),
+                        if (displayMrp > displayPrice) ...<Widget>[
+                          const SizedBox(width: 6),
+                          Text(money(displayMrp),
+                              style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textGrey,
+                                  decoration: TextDecoration.lineThrough)),
+                        ],
                       ],
-                    ],
                     ),
                   ),
                 ],

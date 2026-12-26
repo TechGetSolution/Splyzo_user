@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import 'app_state.dart';
@@ -48,14 +46,6 @@ Widget floatingCart(BuildContext context, AppState state) {
   );
 }
 
-void openSupplier(BuildContext context, AppState state, Supplier supplier) {
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => SupplierDetailScreen(state: state, supplier: supplier),
-    ),
-  );
-}
-
 // ---------------- Location permission ----------------
 
 /// Home page pehli baar khulte hi ye sheet: kyun location chahiye,
@@ -86,7 +76,7 @@ Future<void> showLocationPermissionSheet(
               ),
               const SizedBox(height: 16),
               const Text(
-                'Apne paas ki dukaanen dekho',
+                'Delivery area confirm karo',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     fontSize: 20,
@@ -95,9 +85,8 @@ Future<void> showLocationPermissionSheet(
               ),
               const SizedBox(height: 8),
               const Text(
-                'Apne paas ki dukaanen dekhne ke liye location allow karo. '
-                'Hum aapke sabse nazdeek wale suppliers aur unka material '
-                'sabse pehle dikhayenge, distance ke saath.',
+                'Splyzo Store se 30 min delivery check karne ke liye location allow karo. '
+                'Hum aapka delivery area confirm karke sahi delivery time dikhayenge.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.textGrey, height: 1.4),
               ),
@@ -146,7 +135,7 @@ Future<void> requestLocationWithFeedback(
     case LocationStatus.granted:
       messenger.showSnackBar(SnackBar(
           content: Text(
-              'Location mil gayi: ${state.locationLabel}. Paas ki dukaanen pehle dikh rahi hain.')));
+              'Location mil gayi: ${state.locationLabel}. Splyzo Store se delivery available hai.')));
       break;
     case LocationStatus.serviceOff:
       messenger.showSnackBar(SnackBar(
@@ -171,7 +160,7 @@ Future<void> requestLocationWithFeedback(
     case LocationStatus.denied:
       messenger.showSnackBar(const SnackBar(
           content: Text(
-              'Location allow nahi hui. Abhi Lal Bazar ke paas ki dukaanen dikh rahi hain.')));
+              'Location allow nahi hui. Abhi Lal Bazar delivery area dikh raha hai.')));
       break;
     default:
       messenger.showSnackBar(const SnackBar(
@@ -193,8 +182,8 @@ class LocationBanner extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final String msg = st == LocationStatus.serviceOff
-        ? 'Phone ki location band hai. On karo, paas ki dukaanen dikhayenge.'
-        : 'Location on karo, apne sabse paas ki dukaanen aur material pehle dekho.';
+        ? 'Phone ki location band hai. On karo, delivery area confirm hoga.'
+        : 'Location on karo, Splyzo Store se 30 min delivery check karo.';
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -401,7 +390,11 @@ class HomeScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: <Color>[AppColors.navyDark, Color(0xFF14509E)],
+                      colors: <Color>[
+                        AppColors.navyDark,
+                        AppColors.navy,
+                        AppColors.royal
+                      ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -424,30 +417,34 @@ class HomeScreen extends StatelessWidget {
                         spacing: 16,
                         runSpacing: 6,
                         children: <Widget>[
-                          Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
-                            Icon(Icons.verified,
-                                color: AppColors.orange, size: 17),
-                            SizedBox(width: 5),
-                            Flexible(
-                              child: Text('Verified Suppliers',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                      color: Colors.white, fontSize: 12)),
-                            ),
-                          ]),
-                          Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
-                            Icon(Icons.local_shipping_outlined,
-                                color: AppColors.orange, size: 17),
-                            SizedBox(width: 5),
-                            Flexible(
-                              child: Text('30 Min Express',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                      color: Colors.white, fontSize: 12)),
-                            ),
-                          ]),
+                          Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Icon(Icons.verified,
+                                    color: AppColors.orange, size: 17),
+                                SizedBox(width: 5),
+                                Flexible(
+                                  child: Text('Splyzo Store',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                          color: Colors.white, fontSize: 12)),
+                                ),
+                              ]),
+                          Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Icon(Icons.local_shipping_outlined,
+                                    color: AppColors.orange, size: 17),
+                                SizedBox(width: 5),
+                                Flexible(
+                                  child: Text('30 Min Express',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                          color: Colors.white, fontSize: 12)),
+                                ),
+                              ]),
                         ],
                       ),
                       SizedBox(height: 14),
@@ -498,53 +495,39 @@ class HomeScreen extends StatelessWidget {
                             'Coupon SPLYZO10 se checkout par 10% off milega')));
                   }),
                 ]),
-                SectionTitle(
-                  title: 'Nearby Suppliers',
-                  actionLabel: 'See All →',
-                  onAction: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => NearbySuppliersScreen(state: state),
+                const SectionTitle(title: 'Splyzo Store'),
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: const Row(
+                    children: <Widget>[
+                      Icon(Icons.storefront_outlined,
+                          color: AppColors.orange, size: 36),
+                      SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text('Splyzo Store se 30 min mein delivery',
+                                style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w900,
+                                    color: AppColors.navy)),
+                            SizedBox(height: 4),
+                            Text(
+                                'Saara material ek hi jagah se, sahi rate aur site tak tez delivery.',
+                                style: TextStyle(
+                                    color: AppColors.textGrey, fontSize: 13)),
+                          ],
+                        ),
                       ),
-                    );
-                  },
+                    ],
+                  ),
                 ),
-                Text(
-                  '${state.suppliers.length} verified dukaanen ${state.site} ke aas-paas • sabse nazdeek pehle',
-                  style: const TextStyle(
-                      color: AppColors.textGrey, fontSize: 12.5),
-                ),
-                const SizedBox(height: 12),
-                LayoutBuilder(builder: (BuildContext context, BoxConstraints bc) {
-                  final double cardW = bc.maxWidth * 0.84 - 12;
-                  return SizedBox(
-                  height: supplierCardExtent(cardW, appTextScale(context)),
-                  child: Builder(builder: (BuildContext context) {
-                    final List<Supplier> sorted =
-                        List<Supplier>.from(state.suppliers)
-                          ..sort((Supplier a, Supplier b) =>
-                              a.distanceKm.compareTo(b.distanceKm));
-                    // PageView: snap hota hai, pehla card poora dikhta hai
-                    // aur agla card thoda sa peek karta hai.
-                    return PageView.builder(
-                      controller: PageController(viewportFraction: 0.84),
-                      padEnds: false,
-                      itemCount: sorted.length,
-                      itemBuilder: (BuildContext context, int i) {
-                        final Supplier sup = sorted[i];
-                        return Padding(
-                          padding: EdgeInsets.only(
-                              right: i == sorted.length - 1 ? 0 : 12),
-                          child: SupplierCard(
-                            supplier: sup,
-                            onTap: () => openSupplier(context, state, sup),
-                          ),
-                        );
-                      },
-                    );
-                  }),
-                  );
-                }),
                 SectionTitle(
                   title: 'Popular Categories',
                   actionLabel: 'View All →',
@@ -705,7 +688,7 @@ class HomeScreen extends StatelessWidget {
                               ),
                               SizedBox(height: 4),
                               Text(
-                                'Request a custom quote from local suppliers',
+                                'Splyzo se custom quote maango',
                                 style: TextStyle(color: Colors.white70),
                               ),
                             ],
@@ -846,7 +829,7 @@ class HomeScreen extends StatelessWidget {
                             Text(
                                 state.hasUserLocation
                                     ? state.locationLabel
-                                    : 'GPS se apni jagah ke paas ki dukaanen dekho',
+                                    : 'GPS se apna delivery area confirm karo',
                                 style: const TextStyle(
                                     color: AppColors.textGrey, fontSize: 12)),
                           ],
@@ -1080,8 +1063,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
     list = list.where((Product p) {
       final bool matches = q.isEmpty ||
           p.name.toLowerCase().contains(q) ||
-          p.subcategoryName.toLowerCase().contains(q) ||
-          p.supplierName.toLowerCase().contains(q);
+          p.subcategoryName.toLowerCase().contains(q);
       if (!matches) return false;
       if (_filter == 'In stock') return p.inStock;
       if (_filter == 'Discount') return p.discountPercent > 0;
@@ -1492,17 +1474,16 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                                       physics:
                                           const NeverScrollableScrollPhysics(),
                                       gridDelegate: productGridDelegate(
-                                          context: context,
-                                          width: c.maxWidth - 24,
-                                          cols: cols,
-                                          showSupplier: false),
+                                        context: context,
+                                        width: c.maxWidth - 24,
+                                        cols: cols,
+                                      ),
                                       itemCount: products.length,
                                       itemBuilder:
                                           (BuildContext context, int i) {
                                         final Product p = products[i];
                                         return ProductCard(
                                           product: p,
-                                          showSupplier: false,
                                           quantity: state.displayQuantity(p),
                                           onTap: () =>
                                               openProduct(context, state, p),
@@ -1606,825 +1587,6 @@ class ProductListScreen extends StatelessWidget {
   }
 }
 
-// ---------------- Nearby Suppliers ----------------
-//
-// NOTE (real map ke liye jagah): Abhi map drawn view hai - user beech
-// mein, suppliers ke pins distance ke hisaab se. Real launch par yahan
-// Google Maps SDK + supplier/user ke asli lat/lng jodein; list, filter
-// aur card waisa hi rahega, sirf _SuppliersMap widget badalna hoga.
-
-class NearbySuppliersScreen extends StatefulWidget {
-  final AppState state;
-  const NearbySuppliersScreen({super.key, required this.state});
-
-  @override
-  State<NearbySuppliersScreen> createState() => _NearbySuppliersScreenState();
-}
-
-class _NearbySuppliersScreenState extends State<NearbySuppliersScreen> {
-  String _filter = 'All';
-  String _category = 'All Categories';
-  String _query = '';
-  bool _mapView = true;
-
-  List<Supplier> get _filtered {
-    List<Supplier> list = widget.state.suppliers.where((Supplier s) {
-      final bool matchesQuery =
-          s.name.toLowerCase().contains(_query.toLowerCase()) ||
-              s.area.toLowerCase().contains(_query.toLowerCase()) ||
-              s.categories.any(
-                  (String c) => c.toLowerCase().contains(_query.toLowerCase()));
-      if (!matchesQuery) return false;
-      if (_category != 'All Categories' && !s.categories.contains(_category)) {
-        return false;
-      }
-      if (_filter == 'Open Now') return supplierOpenNow(s);
-      return true;
-    }).toList();
-    if (_filter == 'Top Rated') {
-      list.sort((Supplier a, Supplier b) => b.rating.compareTo(a.rating));
-    } else if (_filter == 'Fastest') {
-      list.sort(
-          (Supplier a, Supplier b) => a.deliveryMins.compareTo(b.deliveryMins));
-    } else {
-      // Default: distance se sort, sabse nazdeek pehle.
-      list.sort(
-          (Supplier a, Supplier b) => a.distanceKm.compareTo(b.distanceKm));
-    }
-    return list;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final AppState state = widget.state;
-    final List<Supplier> suppliers = _filtered;
-    return AnimatedBuilder(
-      animation: state,
-      builder: (BuildContext context, Widget? _) {
-        return Scaffold(
-          bottomNavigationBar: floatingCart(context, state),
-          appBar: AppBar(
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                const Text('Nearby Suppliers',
-                    style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.navy)),
-                Text('${state.suppliers.length} dukaanen ${state.site} ke paas',
-                    style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textGrey)),
-              ],
-            ),
-            actions: <Widget>[
-              IconButton(
-                tooltip: 'Location refresh karo',
-                icon: state.locationStatus == LocationStatus.fetching
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2.4))
-                    : const Icon(Icons.my_location, color: AppColors.orange),
-                onPressed: () => requestLocationWithFeedback(context, state),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: SegmentedButton<bool>(
-                  segments: const <ButtonSegment<bool>>[
-                    ButtonSegment<bool>(
-                        value: true,
-                        icon: Icon(Icons.map_outlined, size: 17),
-                        label: Text('Map')),
-                    ButtonSegment<bool>(
-                        value: false,
-                        icon: Icon(Icons.list, size: 17),
-                        label: Text('List')),
-                  ],
-                  selected: <bool>{_mapView},
-                  onSelectionChanged: (Set<bool> v) =>
-                      setState(() => _mapView = v.first),
-                  style: SegmentedButton.styleFrom(
-                    selectedBackgroundColor: AppColors.navy,
-                    selectedForegroundColor: Colors.white,
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          body: ResponsiveBody(
-            child: ListView(
-              padding: const EdgeInsets.only(bottom: 32),
-              children: <Widget>[
-                const SizedBox(height: 12),
-                TextField(
-                  onChanged: (String v) => setState(() => _query = v),
-                  decoration: const InputDecoration(
-                    hintText: 'Supplier ya area search karo...',
-                    prefixIcon: Icon(Icons.search),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: <String>[
-                      'All',
-                      'Open Now',
-                      'Top Rated',
-                      'Fastest'
-                    ].map((String f) {
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          label: Text(f),
-                          selected: _filter == f,
-                          onSelected: (_) => setState(() => _filter = f),
-                          labelStyle: TextStyle(
-                            color: _filter == f ? Colors.white : AppColors.navy,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: <String>[
-                      'All Categories',
-                      ...state.categories.map((Category c) => c.name),
-                    ].map((String c) {
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          label: Text(c),
-                          selected: _category == c,
-                          onSelected: (_) => setState(() => _category = c),
-                          labelStyle: TextStyle(
-                            color:
-                                _category == c ? Colors.white : AppColors.navy,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12.5,
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                if (_mapView) ...<Widget>[
-                  _SuppliersMap(
-                    suppliers: suppliers,
-                    site: state.site,
-                    userLatitude: state.userLatitude,
-                    userLongitude: state.userLongitude,
-                    onTapSupplier: (Supplier s) =>
-                        openSupplier(context, state, s),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Pin par tap karo supplier kholne ke liye • neeche list distance ke order mein hai',
-                    style: TextStyle(color: AppColors.textGrey, fontSize: 12),
-                  ),
-                ],
-                SectionTitle(
-                  title: 'Aas-paas ki dukaanen',
-                  actionLabel: _filter == 'Top Rated'
-                      ? 'Top rated pehle'
-                      : _filter == 'Fastest'
-                          ? 'Fastest pehle'
-                          : 'Sabse nazdeek pehle',
-                ),
-                if (suppliers.isEmpty)
-                  const EmptyState(
-                    icon: Icons.storefront_outlined,
-                    title: 'Koi supplier nahi mila',
-                    subtitle: 'Search ya filter change karke try karo.',
-                  )
-                else
-                  LayoutBuilder(
-                    builder: (BuildContext context, BoxConstraints c) {
-                      final int cols = c.maxWidth >= 900
-                          ? 4
-                          : c.maxWidth >= 600
-                              ? 3
-                              : 2;
-                      return GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        gridDelegate: supplierGridDelegate(
-                            context: context, width: c.maxWidth, cols: cols),
-                        itemCount: suppliers.length,
-                        itemBuilder: (BuildContext context, int i) {
-                          final Supplier sup = suppliers[i];
-                          return SupplierCard(
-                            supplier: sup,
-                            onTap: () => openSupplier(context, state, sup),
-                          );
-                        },
-                      );
-                    },
-                  ),
-                const SizedBox(height: 24),
-                InkWell(
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => BulkQuoteScreen(state: state),
-                      ),
-                    );
-                  },
-                  borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: AppColors.navy,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                'Buying in bulk?',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                              SizedBox(height: 4),
-                              Text('Request a custom quote',
-                                  style: TextStyle(color: Colors.white70)),
-                            ],
-                          ),
-                        ),
-                        Icon(Icons.receipt_long_outlined,
-                            color: Colors.white, size: 34),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// Map view: user beech mein, suppliers ke pins distance ke saath.
-class _SuppliersMap extends StatelessWidget {
-  final List<Supplier> suppliers;
-  final String site;
-  final double? userLatitude;
-  final double? userLongitude;
-  final ValueChanged<Supplier> onTapSupplier;
-  const _SuppliersMap({
-    required this.suppliers,
-    required this.site,
-    required this.onTapSupplier,
-    this.userLatitude,
-    this.userLongitude,
-  });
-
-  /// Supplier pin ki position: user ki asli location se direction
-  /// (bearing) aur distance ke hisaab se. Coordinates na hon to
-  /// index se angle bana lete hain.
-  Offset _pinPos(int i, Supplier s, Size size) {
-    final double maxDist = suppliers.isEmpty
-        ? 1
-        : suppliers
-            .map((Supplier e) => e.distanceKm)
-            .reduce((double a, double b) => math.max(a, b));
-    final double r =
-        0.16 + 0.30 * (s.distanceKm / (maxDist == 0 ? 1 : maxDist));
-    double angle = -math.pi / 2 + i * (2 * math.pi / 8) + 0.35;
-    if (userLatitude != null &&
-        userLongitude != null &&
-        s.latitude != null &&
-        s.longitude != null) {
-      final double dx = (s.longitude! - userLongitude!) *
-          math.cos(userLatitude! * math.pi / 180);
-      final double dy = s.latitude! - userLatitude!;
-      if (dx != 0 || dy != 0) angle = math.atan2(-dy, dx);
-    }
-    return Offset(
-      size.width * (0.5 + r * math.cos(angle)),
-      size.height * (0.5 + r * math.sin(angle) * 1.15),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 330,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.border),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(color: Colors.black12, blurRadius: 12, offset: Offset(0, 5))
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: LayoutBuilder(
-        builder: (BuildContext context, BoxConstraints c) {
-          final Size size = Size(c.maxWidth, c.maxHeight);
-          return Stack(
-            children: <Widget>[
-              Positioned.fill(
-                child: CustomPaint(painter: _SuppliersMapPainter()),
-              ),
-              // User location beech mein
-              Positioned(
-                left: size.width / 2 - 52,
-                top: size.height / 2 - 26,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        color: AppColors.navy,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 3),
-                        boxShadow: const <BoxShadow>[
-                          BoxShadow(
-                              color: Colors.black38,
-                              blurRadius: 8,
-                              offset: Offset(0, 3))
-                        ],
-                      ),
-                      child: const Icon(Icons.my_location,
-                          color: Colors.white, size: 22),
-                    ),
-                    const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(999)),
-                      child: Text('Aap • $site',
-                          style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w900,
-                              color: AppColors.navy)),
-                    ),
-                  ],
-                ),
-              ),
-              // Supplier pins
-              for (int i = 0; i < suppliers.length; i++)
-                Builder(builder: (BuildContext context) {
-                  final Supplier s = suppliers[i];
-                  final Offset pos = _pinPos(i, s, size);
-                  return Positioned(
-                    left: pos.dx - 34,
-                    top: pos.dy - 30,
-                    child: InkWell(
-                      onTap: () => onTapSupplier(s),
-                      borderRadius: BorderRadius.circular(14),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              color: supplierOpenNow(s)
-                                  ? AppColors.orange
-                                  : Colors.grey,
-                              shape: BoxShape.circle,
-                              border:
-                                  Border.all(color: Colors.white, width: 2.5),
-                              boxShadow: const <BoxShadow>[
-                                BoxShadow(
-                                    color: Colors.black26,
-                                    blurRadius: 6,
-                                    offset: Offset(0, 3))
-                              ],
-                            ),
-                            child: const Icon(Icons.storefront,
-                                color: Colors.white, size: 19),
-                          ),
-                          const SizedBox(height: 3),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(color: AppColors.border)),
-                            child: Text(s.distanceLabel,
-                                style: const TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w900,
-                                    color: AppColors.navy)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _SuppliersMapPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(
-        Offset.zero & size, Paint()..color = const Color(0xFFEAF3E4));
-    final Paint block = Paint()..color = const Color(0xFFDCE8D2);
-    final List<Rect> blocks = <Rect>[
-      Rect.fromLTWH(size.width * 0.04, size.height * 0.06, size.width * 0.22,
-          size.height * 0.18),
-      Rect.fromLTWH(size.width * 0.72, size.height * 0.05, size.width * 0.24,
-          size.height * 0.16),
-      Rect.fromLTWH(size.width * 0.05, size.height * 0.72, size.width * 0.24,
-          size.height * 0.20),
-      Rect.fromLTWH(size.width * 0.70, size.height * 0.74, size.width * 0.26,
-          size.height * 0.18),
-    ];
-    for (final Rect r in blocks) {
-      canvas.drawRRect(
-          RRect.fromRectAndRadius(r, const Radius.circular(10)), block);
-    }
-    canvas.drawCircle(Offset(size.width * 0.88, size.height * 0.45),
-        size.width * 0.07, Paint()..color = const Color(0xFFBFE3B4));
-    canvas.drawCircle(Offset(size.width * 0.12, size.height * 0.45),
-        size.width * 0.06, Paint()..color = const Color(0xFFBFE3B4));
-    // Distance rings user ke chaaron taraf
-    final Offset center = Offset(size.width / 2, size.height / 2);
-    for (final double f in <double>[0.18, 0.34, 0.50]) {
-      canvas.drawCircle(
-          center,
-          size.width * f,
-          Paint()
-            ..color = AppColors.navy.withValues(alpha: 0.14)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.6);
-    }
-    // Sadkein
-    final Paint roadEdge = Paint()
-      ..color = const Color(0xFFD5DECF)
-      ..strokeWidth = 15
-      ..strokeCap = StrokeCap.round;
-    final Paint road = Paint()
-      ..color = Colors.white
-      ..strokeWidth = 13
-      ..strokeCap = StrokeCap.round;
-    final List<List<Offset>> roads = <List<Offset>>[
-      <Offset>[
-        Offset(0, size.height * 0.5),
-        Offset(size.width, size.height * 0.5)
-      ],
-      <Offset>[
-        Offset(size.width * 0.5, 0),
-        Offset(size.width * 0.5, size.height)
-      ],
-      <Offset>[
-        Offset(0, size.height * 0.22),
-        Offset(size.width, size.height * 0.22)
-      ],
-      <Offset>[
-        Offset(0, size.height * 0.80),
-        Offset(size.width, size.height * 0.80)
-      ],
-      <Offset>[
-        Offset(size.width * 0.22, 0),
-        Offset(size.width * 0.22, size.height)
-      ],
-      <Offset>[
-        Offset(size.width * 0.78, 0),
-        Offset(size.width * 0.78, size.height)
-      ],
-    ];
-    for (final List<Offset> r in roads) {
-      canvas.drawLine(r[0], r[1], roadEdge);
-    }
-    for (final List<Offset> r in roads) {
-      canvas.drawLine(r[0], r[1], road);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_SuppliersMapPainter old) => false;
-}
-
-// ---------------- Supplier Detail ----------------
-
-class SupplierDetailScreen extends StatefulWidget {
-  final AppState state;
-  final Supplier supplier;
-  const SupplierDetailScreen({
-    super.key,
-    required this.state,
-    required this.supplier,
-  });
-
-  @override
-  State<SupplierDetailScreen> createState() => _SupplierDetailScreenState();
-}
-
-class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
-  String _tab = 'Products';
-  bool _saved = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppState state = widget.state;
-    final Supplier s = widget.supplier;
-    final List<Product> products = state.productsOfSupplier(s.id);
-    return AnimatedBuilder(
-      animation: state,
-      builder: (BuildContext context, Widget? _) {
-        return Scaffold(
-          bottomNavigationBar: floatingCart(context, state),
-          appBar: AppBar(
-            title: Text(s.name),
-            actions: <Widget>[
-              IconButton(
-                onPressed: () => setState(() => _saved = !_saved),
-                icon: Icon(
-                  _saved ? Icons.favorite : Icons.favorite_border,
-                  color: _saved ? Colors.red : AppColors.navy,
-                ),
-              ),
-            ],
-          ),
-          body: ResponsiveBody(
-            child: ListView(
-              padding: const EdgeInsets.only(bottom: 32),
-              children: <Widget>[
-                const SizedBox(height: 12),
-                Stack(
-                  children: <Widget>[
-                    MaterialImage(
-                      imageUrl: s.imageUrl,
-                      fallbackName: s.categories.isNotEmpty
-                          ? s.categories.first
-                          : 'Cement',
-                      height: 190,
-                      radius: 20,
-                    ),
-                    Positioned(
-                      top: 12,
-                      left: 12,
-                      child: SmallBadge(
-                          label: supplierStatusLabel(s),
-                          bg: supplierOpenNow(s) ? AppColors.green : Colors.red,
-                          fg: Colors.white),
-                    ),
-                    Positioned(
-                      bottom: 12,
-                      right: 12,
-                      child: SmallBadge(
-                          label: '${s.deliveryMins} min delivery',
-                          bg: Colors.white,
-                          fg: AppColors.green,
-                          icon: Icons.bolt),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        s.name,
-                        style: const TextStyle(
-                          fontSize: 21,
-                          fontWeight: FontWeight.w900,
-                          color: AppColors.textDark,
-                        ),
-                      ),
-                    ),
-                    if (s.verified)
-                      const StatusChip(label: 'Verified', positive: false),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 14,
-                  runSpacing: 6,
-                  children: <Widget>[
-                    Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
-                      const Icon(Icons.star, size: 16, color: AppColors.orange),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text('${s.rating} (${s.reviews} reviews)',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: AppColors.textGrey)),
-                      ),
-                    ]),
-                    Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
-                      const Icon(Icons.location_on,
-                          size: 16, color: AppColors.orange),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text('${s.distanceLabel} away • ${s.area}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                color: AppColors.textDark,
-                                fontWeight: FontWeight.w700)),
-                      ),
-                    ]),
-                    Row(mainAxisSize: MainAxisSize.min, children: <Widget>[
-                      const Icon(Icons.schedule_outlined,
-                          size: 16, color: AppColors.orange),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(s.timing,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: AppColors.textGrey)),
-                      ),
-                    ]),
-                  ],
-                ),
-                if (s.categories.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: s.categories
-                        .map((String c) => SmallBadge(
-                            label: c,
-                            bg: AppColors.lightBlue,
-                            fg: AppColors.navy))
-                        .toList(),
-                  ),
-                ],
-                const SizedBox(height: 16),
-                Row(children: <Widget>[
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                              content: Text(
-                                  'Demo mode: real call launch par supplier ke number se judegi')),
-                        );
-                      },
-                      icon: const Icon(Icons.call),
-                      label: const Text('Call karo'),
-                      style: ElevatedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(50)),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                              content: Text(
-                                  'Directions: ${s.name}, ${s.area} (${s.distanceLabel}) - real map launch par khulega')),
-                        );
-                      },
-                      icon: const Icon(Icons.directions_outlined),
-                      label: const Text('Directions'),
-                      style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(50)),
-                    ),
-                  ),
-                ]),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 8,
-                  children: <String>['Products', 'About store', 'Reviews']
-                      .map((String t) {
-                    return ChoiceChip(
-                      label: Text(t),
-                      selected: _tab == t,
-                      onSelected: (_) => setState(() => _tab = t),
-                      labelStyle: TextStyle(
-                        color: _tab == t ? Colors.white : AppColors.navy,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    );
-                  }).toList(),
-                ),
-                if (_tab == 'Products') ...<Widget>[
-                  const SectionTitle(title: 'Available materials'),
-                  if (products.isEmpty)
-                    const EmptyState(
-                      icon: Icons.inventory_2_outlined,
-                      title: 'Abhi koi product list nahi hai',
-                      subtitle: 'Bulk quote bhej kar price pooch sakte ho.',
-                    )
-                  else
-                    ...products.map((Product p) {
-                      return ProductRow(
-                        product: p,
-                        onTap: () => openProduct(context, state, p),
-                        quantity: state.displayQuantity(p),
-                        onQuantityChanged: (int q) =>
-                            state.setQuantity(p, q, state.displayVariant(p)),
-                        onVariantSelected: (ProductVariant v) =>
-                            state.addToCart(p, 1, v),
-                        selectedVariant: state.displayVariant(p),
-                        quantityForVariant: (ProductVariant v) =>
-                            state.quantityOfVariant(p.id, v),
-                        otherVariantQuantity: state.otherVariantQuantity(p),
-                      );
-                    }),
-                ] else if (_tab == 'About store') ...<Widget>[
-                  const SectionTitle(title: 'About store'),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(s.about,
-                            style: const TextStyle(
-                                color: AppColors.textDark, height: 1.5)),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: <Widget>[
-                            const Icon(Icons.location_on_outlined,
-                                size: 18, color: AppColors.orange),
-                            const SizedBox(width: 6),
-                            Text(s.area),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        const Row(
-                          children: <Widget>[
-                            Icon(Icons.schedule_outlined,
-                                size: 18, color: AppColors.orange),
-                            SizedBox(width: 6),
-                            Text('Subah 8 baje - Raat 9 baje'),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ] else ...<Widget>[
-                  const SectionTitle(title: 'Reviews'),
-                  ...<String>[
-                    'Delivery time par ho gayi, cement quality achhi hai.',
-                    'Price market se kam mila, staff helpful hai.',
-                    'Bulk order par achha discount diya.',
-                  ].map((String review) {
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Row(
-                            children: List<Widget>.generate(
-                              5,
-                              (int i) => const Icon(Icons.star,
-                                  size: 16, color: AppColors.orange),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(review),
-                        ],
-                      ),
-                    );
-                  }),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
 // ---------------- Search ----------------
 
 class SearchScreen extends StatefulWidget {
@@ -2444,8 +1606,7 @@ class _SearchScreenState extends State<SearchScreen> {
       final String q = _query.toLowerCase();
       final bool matches = q.isEmpty ||
           p.name.toLowerCase().contains(q) ||
-          p.categoryName.toLowerCase().contains(q) ||
-          p.supplierName.toLowerCase().contains(q);
+          p.categoryName.toLowerCase().contains(q);
       if (!matches) return false;
       if (_filter == 'In stock') return p.inStock;
       return true;
@@ -2603,7 +1764,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final Product p = widget.product;
-    final Supplier? supplier = widget.state.supplierById(p.supplierId);
     return AnimatedBuilder(
       animation: widget.state,
       builder: (BuildContext context, Widget? _) {
@@ -2681,47 +1841,37 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                InkWell(
-                  onTap: supplier == null
-                      ? null
-                      : () => openSupplier(context, widget.state, supplier),
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Row(
-                      children: <Widget>[
-                        const Icon(Icons.storefront_outlined,
-                            color: AppColors.navy),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                'Sold by ${p.supplierName}',
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.textDark),
-                              ),
-                              Text(
-                                supplier == null
-                                    ? 'Verified supplier'
-                                    : '★ ${supplier.rating} • ${supplier.distanceKm} km • Verified supplier',
-                                style: const TextStyle(
-                                    fontSize: 12, color: AppColors.textGrey),
-                              ),
-                            ],
-                          ),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      const Icon(Icons.storefront_outlined,
+                          color: AppColors.navy),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              'Sold by Splyzo',
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.textDark),
+                            ),
+                            Text(
+                              'Splyzo Store se delivery • 30 min express',
+                              style: const TextStyle(
+                                  fontSize: 12, color: AppColors.textGrey),
+                            ),
+                          ],
                         ),
-                        const Icon(Icons.chevron_right,
-                            color: AppColors.textGrey),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
                 if (p.hasVariants) ...<Widget>[

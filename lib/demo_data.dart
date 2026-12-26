@@ -9,7 +9,8 @@ final String imgCement = _px(6473974);
 final String imgCementBags = _px(29817952);
 final String imgBricks = _px(33973793);
 final String imgBricksWall = _px(15500197);
-final String imgBuildingSite = _px(439416); // crane + building, Building Materials ke liye
+final String imgBuildingSite =
+    _px(439416); // crane + building, Building Materials ke liye
 final String imgSteel = _px(11891953); // saaf dikhne wala rebar bundle
 final String imgSand = _px(4888564);
 final String imgAggregate = _px(3979149);
@@ -37,18 +38,29 @@ final String imgTileAdhesive = _px(11806477); // trowel se tile adhesive
 final String imgWireSpool = _px(17264228); // cable/wire spool
 final String imgGypsum =
     'https://commons.wikimedia.org/wiki/Special:FilePath/Gib%20board%20aka%20plasterboard%20tapered%20edges%2001.jpg?width=800';
-final String imgPaintBucket = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Paint_bucket_and_brush.jpg/960px-Paint_bucket_and_brush.jpg';
-final String imgPrimerCan = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Ripolin_snel_primer_tin_can%2C_pic1.JPG/960px-Ripolin_snel_primer_tin_can%2C_pic1.JPG';
+final String imgPaintBucket =
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Paint_bucket_and_brush.jpg/960px-Paint_bucket_and_brush.jpg';
+final String imgPrimerCan =
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Ripolin_snel_primer_tin_can%2C_pic1.JPG/960px-Ripolin_snel_primer_tin_can%2C_pic1.JPG';
 final String imgPaintBrush = _px(221027); // brush se paint, saaf close-up
-final String imgEpoxy = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/FiveMinEpoxy.jpg/960px-FiveMinEpoxy.jpg';
-final String imgWoodGlue = 'https://upload.wikimedia.org/wikipedia/commons/b/b9/Wood_glue.jpg';
-final String imgMdf = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/MDF_Sample.jpg/960px-MDF_Sample.jpg';
-final String imgScrews = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Spijkers_%28Nails%29.jpg/960px-Spijkers_%28Nails%29.jpg';
-final String imgShower = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/HK_TKO_%E5%B0%87%E8%BB%8D%E6%BE%B3_Tseung_Kwan_O_%E6%97%A5%E5%87%BA%E5%BA%B7%E5%9F%8E_Lohas_Park_FV_Malibu_%E4%BD%8F%E5%AE%85_bathroom_shower_head_May_2021_SS2_01.jpg/960px-HK_TKO_%E5%B0%87%E8%BB%8D%E6%BE%B3_Tseung_Kwan_O_%E6%97%A5%E5%87%BA%E5%BA%B7%E5%9F%8E_Lohas_Park_FV_Malibu_%E4%BD%8F%E5%AE%85_bathroom_shower_head_May_2021_SS2_01.jpg';
-final String imgGeyser = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Warmwatergeiser.jpg/960px-Warmwatergeiser.jpg';
-final String imgAirCooler = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Mini_air_cooler_and_red_cup.jpg/960px-Mini_air_cooler_and_red_cup.jpg';
-final String imgFloodLight = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Four_versions_of_a_floodlight_through_rain_on_a_window.jpg/960px-Four_versions_of_a_floodlight_through_rain_on_a_window.jpg';
-final String imgHinge = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Hinge_on_blue_dumpster.jpg/960px-Hinge_on_blue_dumpster.jpg';
+final String imgEpoxy =
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/FiveMinEpoxy.jpg/960px-FiveMinEpoxy.jpg';
+final String imgWoodGlue =
+    'https://upload.wikimedia.org/wikipedia/commons/b/b9/Wood_glue.jpg';
+final String imgMdf =
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/MDF_Sample.jpg/960px-MDF_Sample.jpg';
+final String imgScrews =
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Spijkers_%28Nails%29.jpg/960px-Spijkers_%28Nails%29.jpg';
+final String imgShower =
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/HK_TKO_%E5%B0%87%E8%BB%8D%E6%BE%B3_Tseung_Kwan_O_%E6%97%A5%E5%87%BA%E5%BA%B7%E5%9F%8E_Lohas_Park_FV_Malibu_%E4%BD%8F%E5%AE%85_bathroom_shower_head_May_2021_SS2_01.jpg/960px-HK_TKO_%E5%B0%87%E8%BB%8D%E6%BE%B3_Tseung_Kwan_O_%E6%97%A5%E5%87%BA%E5%BA%B7%E5%9F%8E_Lohas_Park_FV_Malibu_%E4%BD%8F%E5%AE%85_bathroom_shower_head_May_2021_SS2_01.jpg';
+final String imgGeyser =
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Warmwatergeiser.jpg/960px-Warmwatergeiser.jpg';
+final String imgAirCooler =
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Mini_air_cooler_and_red_cup.jpg/960px-Mini_air_cooler_and_red_cup.jpg';
+final String imgFloodLight =
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Four_versions_of_a_floodlight_through_rain_on_a_window.jpg/960px-Four_versions_of_a_floodlight_through_rain_on_a_window.jpg';
+final String imgHinge =
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Hinge_on_blue_dumpster.jpg/960px-Hinge_on_blue_dumpster.jpg';
 final String imgHandleClose =
     'https://images.pexels.com/photos/965878/pexels-photo-965878.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=700&w=700';
 
@@ -1091,7 +1103,7 @@ List<Product> _generatedProducts() {
       imageUrl: sub.imageUrl,
       subcategoryId: sub.id,
       subcategoryName: sub.name,
-      description: '${sub.name} - verified supplier se, 30 minute delivery.',
+      description: '${sub.name} - Splyzo Store se, 30 minute delivery.',
     ));
     i++;
   }

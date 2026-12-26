@@ -172,13 +172,13 @@ class CartScreen extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
-                                  Text('Buy from local suppliers',
+                                  Text('Splyzo Store se delivery',
                                       style: TextStyle(
                                           fontWeight: FontWeight.w800,
                                           color: AppColors.textDark)),
                                   SizedBox(height: 4),
                                   Text(
-                                    'Final availability aur fulfillment checkout par confirm hote hain.',
+                                    'Saara material Splyzo ki taraf se ek saath deliver hoga.',
                                     style: TextStyle(
                                         color: AppColors.textGrey,
                                         fontSize: 13),
@@ -214,122 +214,114 @@ class CartScreen extends StatelessWidget {
     );
   }
 
-  /// Cart items supplier ke hisaab se group karke dikhao, har item par
-  /// delete (remove) button + Undo.
+  /// Cart ki ek hi list (Splyzo Store), har item par delete + Undo.
   List<Widget> _groupedCartItems(
       BuildContext context, AppState state, List<CartItem> items) {
-    final Map<String, List<CartItem>> groups = <String, List<CartItem>>{};
-    for (final CartItem item in items) {
-      groups
-          .putIfAbsent(item.product.supplierName, () => <CartItem>[])
-          .add(item);
-    }
-    final List<Widget> out = <Widget>[];
-    groups.forEach((String supplier, List<CartItem> group) {
-      out.add(Padding(
+    final List<Widget> out = <Widget>[
+      Padding(
         padding: const EdgeInsets.only(top: 6, bottom: 10),
         child: Row(children: <Widget>[
           const Icon(Icons.storefront_outlined,
               size: 18, color: AppColors.orange),
           const SizedBox(width: 8),
-          Expanded(
-            child: Text(supplier,
-                style: const TextStyle(
+          const Expanded(
+            child: Text('Splyzo Store',
+                style: TextStyle(
                     fontWeight: FontWeight.w900, color: AppColors.navy)),
           ),
-          Text('${group.length} products',
+          Text('${items.length} products',
               style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
         ]),
-      ));
-      for (final CartItem item in group) {
-        out.add(Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              SizedBox(
-                width: 64,
-                child: ProductVisual(product: item.product, height: 64),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(item.product.name,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textDark)),
-                    if (item.variantLabel.isNotEmpty) ...<Widget>[
-                      const SizedBox(height: 4),
-                      SmallBadge(
-                          label: item.variantLabel,
-                          bg: const Color(0xFFFFEFE0),
-                          fg: AppColors.orange,
-                          icon: Icons.inventory_2_outlined),
-                    ],
-                    const SizedBox(height: 4),
-                    Text(
-                      '${item.quantity} ${item.unitLabel} × ${money(item.unitPrice)}',
+      ),
+    ];
+    for (final CartItem item in items) {
+      out.add(Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            SizedBox(
+              width: 64,
+              child: ProductVisual(product: item.product, height: 64),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(item.product.name,
                       style: const TextStyle(
-                          fontSize: 12, color: AppColors.textGrey),
-                    ),
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textDark)),
+                  if (item.variantLabel.isNotEmpty) ...<Widget>[
                     const SizedBox(height: 4),
-                    Wrap(
-                        spacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: <Widget>[
-                      Text(money(item.total),
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w900,
-                              color: AppColors.navy)),
-                      if (item.savings > 0)
-                        Text('Bachat ${money(item.savings)}',
-                            style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.green)),
-                    ]),
-                    const SizedBox(height: 10),
-                    QuantityStepper(
-                      quantity: item.quantity,
-                      onChanged: (int v) => state.setCartItemQuantity(item, v),
-                    ),
+                    SmallBadge(
+                        label: item.variantLabel,
+                        bg: const Color(0xFFFFEFE0),
+                        fg: AppColors.orange,
+                        icon: Icons.inventory_2_outlined),
                   ],
-                ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${item.quantity} ${item.unitLabel} × ${money(item.unitPrice)}',
+                    style: const TextStyle(
+                        fontSize: 12, color: AppColors.textGrey),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: <Widget>[
+                        Text(money(item.total),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w900,
+                                color: AppColors.navy)),
+                        if (item.savings > 0)
+                          Text('Bachat ${money(item.savings)}',
+                              style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.green)),
+                      ]),
+                  const SizedBox(height: 10),
+                  QuantityStepper(
+                    quantity: item.quantity,
+                    onChanged: (int v) => state.setCartItemQuantity(item, v),
+                  ),
+                ],
               ),
-              IconButton(
-                tooltip: 'Cart se hatao',
-                icon: const Icon(Icons.delete_outline, color: Colors.red),
-                onPressed: () {
-                  final int qty = item.quantity;
-                  state.setCartItemQuantity(item, 0);
-                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('${item.product.name} cart se hataya gaya'),
-                      duration: const Duration(seconds: 4),
-                      behavior: SnackBarBehavior.floating,
-                      action: SnackBarAction(
-                        label: 'Undo',
-                        onPressed: () =>
-                            state.addToCart(item.product, qty, item.variant),
-                      ),
+            ),
+            IconButton(
+              tooltip: 'Cart se hatao',
+              icon: const Icon(Icons.delete_outline, color: Colors.red),
+              onPressed: () {
+                final int qty = item.quantity;
+                state.setCartItemQuantity(item, 0);
+                ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('${item.product.name} cart se hataya gaya'),
+                    duration: const Duration(seconds: 4),
+                    behavior: SnackBarBehavior.floating,
+                    action: SnackBarAction(
+                      label: 'Undo',
+                      onPressed: () =>
+                          state.addToCart(item.product, qty, item.variant),
                     ),
-                  );
-                },
-              ),
-            ],
-          ),
-        ));
-      }
-    });
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ));
+    }
     return out;
   }
 
@@ -840,7 +832,7 @@ class OrderPlacedScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Your items are being prepared for supplier confirmation.',
+              'Splyzo Store par aapka order pack ho raha hai.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.textGrey),
             ),
@@ -1060,10 +1052,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: <Widget>[
                                 Text(
-                                    order.dateLabel,
-                                    style: const TextStyle(
-                                        fontSize: 12,
-                                        color: AppColors.textGrey),
+                                  order.dateLabel,
+                                  style: const TextStyle(
+                                      fontSize: 12, color: AppColors.textGrey),
                                 ),
                                 OutlinedButton.icon(
                                   onPressed: () {
@@ -1245,7 +1236,10 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
   Widget build(BuildContext context) {
     const List<List<String>> steps = <List<String>>[
       <String>['Order placed', 'Request sent successfully'],
-      <String>['Supplier confirmed', 'Materials assigned for packing'],
+      <String>[
+        'Splyzo Store confirmed',
+        'Materials packing ke liye ready hain'
+      ],
       <String>['Out for delivery', 'Truck site ki taraf nikal gaya'],
       <String>['Delivered', 'Material site par pahuncha'],
     ];
@@ -1280,7 +1274,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
                       runSpacing: 6,
                       children: <Widget>[
                         _mapLegend(
-                            Icons.storefront, 'Supplier', AppColors.navy),
+                            Icons.storefront, 'Splyzo Store', AppColors.navy),
                         _mapLegend(
                             Icons.local_shipping, 'Truck', AppColors.orange),
                         _mapLegend(Icons.home, 'Aapki site', AppColors.green),
@@ -2292,7 +2286,7 @@ class _BulkQuoteScreenState extends State<BulkQuoteScreen> {
         icon: const Icon(Icons.check_circle, color: AppColors.green, size: 48),
         title: const Text('Quote request bhej di gayi'),
         content: const Text(
-          'Local suppliers aapki requirement dekh kar price aur availability ke saath reply karenge.',
+          'Splyzo team aapki requirement dekh kar price aur availability ke saath reply karegi.',
         ),
         actions: <Widget>[
           ElevatedButton(
@@ -2414,10 +2408,10 @@ class _BulkQuoteScreenState extends State<BulkQuoteScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                        _date == null
-                            ? 'Preferred delivery date select karo'
-                            : '${_date!.day}/${_date!.month}/${_date!.year}',
-                        style: const TextStyle(color: AppColors.textDark),
+                          _date == null
+                              ? 'Preferred delivery date select karo'
+                              : '${_date!.day}/${_date!.month}/${_date!.year}',
+                          style: const TextStyle(color: AppColors.textDark),
                         ),
                       ),
                     ],
@@ -2449,7 +2443,7 @@ class _BulkQuoteScreenState extends State<BulkQuoteScreen> {
                             color: AppColors.textDark)),
                     SizedBox(height: 6),
                     Text(
-                      'Local suppliers can review your requirements and respond with availability and pricing.',
+                      'Splyzo team can review your requirements and respond with availability and pricing.',
                       style: TextStyle(color: AppColors.textGrey),
                     ),
                   ],
