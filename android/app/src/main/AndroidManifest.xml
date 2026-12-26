@@ -7,7 +7,7 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <!-- Google Maps API key: hardcode nahi hai. Build time par
-             --dart-define=GOOGLE_MAPS_API_KEY=... se gradle
+             dart-define GOOGLE_MAPS_API_KEY se gradle
              manifestPlaceholders ke through yahan aati hai
              (android/app/build.gradle.kts dekho). Key khali ho to
              app drawn-map fallback dikhati hai, crash nahi hoti. -->
