@@ -262,7 +262,8 @@ class MaterialImage extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(radius),
       ),
-      child: Icon(categoryIcon(fallbackName), size: 40, color: AppColors.primary),
+      child:
+          Icon(categoryIcon(fallbackName), size: 40, color: AppColors.primary),
     );
   }
 
@@ -552,8 +553,7 @@ class AddToCartButton extends StatelessWidget {
         height: h,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-            color: AppColors.mintSoft,
-            borderRadius: BorderRadius.circular(12)),
+            color: AppColors.mintSoft, borderRadius: BorderRadius.circular(12)),
         child: const Text('OUT OF STOCK',
             style: TextStyle(
                 fontSize: 12,
@@ -1334,25 +1334,51 @@ class QuantityStepper extends StatelessWidget {
   }
 }
 
+/// Booking/quote status ka rang: Pending narangi, Confirmed/Price
+/// hara, Completed neela, Cancelled/Rejected laal.
+Color statusColor(String status) {
+  switch (status.trim().toUpperCase()) {
+    case 'CONFIRMED':
+    case 'RESPONDED':
+    case 'ACCEPTED':
+      return AppColors.green;
+    case 'COMPLETED':
+      return const Color(0xFF2563EB);
+    case 'CANCELLED':
+    case 'CANCELED':
+    case 'REJECTED':
+      return const Color(0xFFDC2626);
+    case 'PENDING':
+    default:
+      return AppColors.orange;
+  }
+}
+
 class StatusChip extends StatelessWidget {
   final String label;
   final bool positive;
-  const StatusChip({super.key, required this.label, this.positive = true});
+
+  /// Diya jaye to chip isi rang mein dikhta hai (status ke hisaab se).
+  final Color? color;
+  const StatusChip(
+      {super.key, required this.label, this.positive = true, this.color});
 
   @override
   Widget build(BuildContext context) {
+    final Color c = color ?? (positive ? AppColors.green : AppColors.orange);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: positive ? const Color(0xFFE2F5E9) : const Color(0xFFFFEFE0),
+        color: c.withValues(alpha: 0.13),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
         label,
+        maxLines: 1,
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w700,
-          color: positive ? AppColors.green : AppColors.orange,
+          color: c,
         ),
       ),
     );

@@ -1,7 +1,7 @@
 name: splyzo_customer
 description: Splyzo customer app - building materials from Splyzo Store with fast delivery.
 publish_to: 'none'
-version: 1.0.3+4
+version: 1.0.4+5
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -9,6 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  google_maps_flutter: ^2.20.1
   http: ^1.2.2
 
 dev_dependencies:

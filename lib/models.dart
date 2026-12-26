@@ -405,6 +405,41 @@ class ExpertService {
     required this.rating,
     required this.description,
   });
+
+  ExpertService copyWith({double? visitCharge}) => ExpertService(
+        id: id,
+        name: name,
+        hindiName: hindiName,
+        visitCharge: visitCharge ?? this.visitCharge,
+        dayRate: dayRate,
+        rating: rating,
+        description: description,
+      );
+}
+
+/// Status ko screen par dikhane wala naam: PENDING -> Pending.
+String statusLabelOf(String status) {
+  final String s = status.trim().toUpperCase();
+  switch (s) {
+    case 'PENDING':
+      return 'Pending';
+    case 'CONFIRMED':
+      return 'Confirmed';
+    case 'COMPLETED':
+      return 'Completed';
+    case 'CANCELLED':
+    case 'CANCELED':
+      return 'Cancelled';
+    case 'RESPONDED':
+      return 'Price aa gaya';
+    case 'ACCEPTED':
+      return 'Accepted';
+    case 'REJECTED':
+      return 'Rejected';
+    default:
+      if (s.isEmpty) return 'Pending';
+      return s[0] + s.substring(1).toLowerCase().replaceAll('_', ' ');
+  }
 }
 
 class ServiceBooking {
@@ -414,6 +449,9 @@ class ServiceBooking {
   final String timeSlot;
   final String address;
   final String note;
+
+  /// Backend status: PENDING / CONFIRMED / COMPLETED / CANCELLED.
+  /// Demo (local) booking ka status CONFIRMED rehta hai.
   final String status;
   const ServiceBooking({
     required this.id,
@@ -424,6 +462,116 @@ class ServiceBooking {
     required this.note,
     this.status = 'CONFIRMED',
   });
+
+  String get statusLabel => statusLabelOf(status);
+
+  /// Backend booking (GET /services/bookings): id, serviceId,
+  /// serviceName, charge, address, preferredDate, preferredTime,
+  /// note, status. [service] demo list se mila hua expert ho to
+  /// wahi use hota hai, warna serviceName/charge se ban jata hai.
+  factory ServiceBooking.fromJson(Map<String, dynamic> j,
+      {ExpertService? service}) {
+    final String serviceId = (j['serviceId'] ?? '').toString();
+    final String serviceName =
+        (j['serviceName'] ?? service?.name ?? 'Expert').toString();
+    final double charge = _toDouble(j['charge'] ?? j['visitCharge']);
+    final ExpertService svc = service != null
+        ? service.copyWith(visitCharge: charge > 0 ? charge : null)
+        : ExpertService(
+            id: serviceId,
+            name: serviceName,
+            hindiName: '',
+            visitCharge: charge,
+            dayRate: 0,
+            rating: 0,
+            description: '',
+          );
+    return ServiceBooking(
+      id: (j['id'] ?? j['_id'] ?? '').toString(),
+      service: svc,
+      dateLabel:
+          (j['preferredDate'] ?? j['date'] ?? j['dateLabel'] ?? '').toString(),
+      timeSlot: (j['preferredTime'] ?? j['timeSlot'] ?? '').toString(),
+      address: (j['address'] ?? '').toString(),
+      note: (j['note'] ?? '').toString(),
+      status: (j['status'] ?? 'PENDING').toString().toUpperCase(),
+    );
+  }
+
+  ServiceBooking copyWith({String? status}) => ServiceBooking(
+        id: id,
+        service: service,
+        dateLabel: dateLabel,
+        timeSlot: timeSlot,
+        address: address,
+        note: note,
+        status: status ?? this.status,
+      );
+}
+
+/// Bulk quote request. Backend: GET /quotes -> id, material,
+/// quantity, unit, note, deliveryAddress, status
+/// (PENDING / RESPONDED / ACCEPTED / REJECTED), supplierPrice,
+/// supplierMessage. Price reply aaye to supplierPrice bhara hota hai.
+class QuoteRequest {
+  final String id;
+  final String material;
+  final double quantity;
+  final String unit;
+  final String note;
+  final String deliveryAddress;
+  final String status;
+  final double? supplierPrice;
+  final String supplierMessage;
+  const QuoteRequest({
+    required this.id,
+    required this.material,
+    required this.quantity,
+    this.unit = '',
+    this.note = '',
+    this.deliveryAddress = '',
+    this.status = 'PENDING',
+    this.supplierPrice,
+    this.supplierMessage = '',
+  });
+
+  String get statusLabel => statusLabelOf(status);
+
+  String get quantityLabel {
+    final String q = quantity == quantity.roundToDouble()
+        ? quantity.toInt().toString()
+        : quantity.toString();
+    return unit.isEmpty ? q : '$q $unit';
+  }
+
+  factory QuoteRequest.fromJson(Map<String, dynamic> j) {
+    final dynamic price = j['supplierPrice'] ?? j['quotedPrice'] ?? j['price'];
+    return QuoteRequest(
+      id: (j['id'] ?? j['_id'] ?? '').toString(),
+      material: (j['material'] ?? j['category'] ?? 'Material').toString(),
+      quantity: _toDouble(j['quantity']),
+      unit: (j['unit'] ?? '').toString(),
+      note: (j['note'] ?? j['notes'] ?? '').toString(),
+      deliveryAddress:
+          (j['deliveryAddress'] ?? j['deliverySite'] ?? '').toString(),
+      status: (j['status'] ?? 'PENDING').toString().toUpperCase(),
+      supplierPrice: price == null ? null : _toDouble(price),
+      supplierMessage: (j['supplierMessage'] ?? j['message'] ?? '').toString(),
+    );
+  }
+
+  QuoteRequest copyWith({String? status, double? supplierPrice}) =>
+      QuoteRequest(
+        id: id,
+        material: material,
+        quantity: quantity,
+        unit: unit,
+        note: note,
+        deliveryAddress: deliveryAddress,
+        status: status ?? this.status,
+        supplierPrice: supplierPrice ?? this.supplierPrice,
+        supplierMessage: supplierMessage,
+      );
 }
 
 /// Indian number format: ₹1,75,610 (lakh/crore style commas).

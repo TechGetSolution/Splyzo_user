@@ -1,5 +1,6 @@
 import CoreLocation
 import Flutter
+import GoogleMaps
 import UIKit
 
 @main
@@ -16,6 +17,20 @@ import UIKit
   ) -> Bool {
     locationManager.delegate = self
     locationManager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+    // Google Maps API key hardcode nahi hai: Info.plist ke
+    // GoogleMapsApiKey ($(GOOGLE_MAPS_API_KEY) build setting) se
+    // aati hai. Key ios/Flutter/Debug.xcconfig aur Release.xcconfig
+    // mein lagani hai, saath mein --dart-define=GOOGLE_MAPS_API_KEY
+    // bhi dena hai. Key khali ho to provideAPIKey call hi nahi hota
+    // aur app drawn-map fallback dikhati hai (crash nahi).
+    if let mapsKey = Bundle.main.object(forInfoDictionaryKey: "GoogleMapsApiKey")
+      as? String
+    {
+      let key = mapsKey.trimmingCharacters(in: .whitespacesAndNewlines)
+      if !key.isEmpty && !key.hasPrefix("$(") {
+        GMSServices.provideAPIKey(key)
+      }
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 

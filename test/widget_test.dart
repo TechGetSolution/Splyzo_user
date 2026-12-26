@@ -4,6 +4,7 @@ import 'package:splyzo_customer/app_state.dart';
 import 'package:splyzo_customer/demo_data.dart';
 import 'package:splyzo_customer/location_service.dart';
 import 'package:splyzo_customer/models.dart';
+import 'package:splyzo_customer/screens_features.dart';
 import 'package:splyzo_customer/screens_order.dart';
 import 'package:splyzo_customer/screens_shop.dart';
 import 'package:splyzo_customer/shell.dart';
@@ -346,6 +347,9 @@ void main() {
     await tester.pump();
     expect(find.text('Instant Delivery'), findsOneWidget);
     expect(find.text(p.variants.last.label), findsWidgets);
+    // Tracking screen band karo: 5-sec polling timer bhi band ho.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
   });
 
   testWidgets('checkout payment modes: COD, UPI, Card, Bank Transfer',
@@ -665,5 +669,207 @@ void main() {
     await tester.pump();
     expect(state.quantityOfVariant(cement.id, cement.variants.first), 0);
     expect(find.textContaining('Add to Cart • ₹195'), findsOneWidget);
+  });
+
+  // ---- Expert booking + bulk quote real-time ----
+  ServiceBooking backendBooking(String status) =>
+      ServiceBooking.fromJson(<String, dynamic>{
+        'id': 'svb-701',
+        'serviceId': 'svc-plumber',
+        'serviceName': 'Plumber',
+        'charge': 399,
+        'address': 'House 21, Lal Bazar',
+        'preferredDate': '28/12/2026',
+        'preferredTime': '10 AM - 12 PM',
+        'note': 'Tap leakage',
+        'status': status,
+      }, service: demoServices.first);
+
+  test('booking refresh: status backend se update, demo booking bani rahe',
+      () async {
+    String status = 'PENDING';
+    bool backendDown = false;
+    final AppState state = AppState(bookingsFetcher: () async {
+      if (backendDown) throw Exception('backend band');
+      return <ServiceBooking>[backendBooking(status)];
+    });
+    // Local demo booking (backend tak nahi gayi)
+    state.bookings = <ServiceBooking>[
+      ServiceBooking(
+        id: 'SVC-5001',
+        service: demoServices[1],
+        dateLabel: '29/12/2026',
+        timeSlot: '8 AM - 10 AM',
+        address: 'Lal Bazar',
+        note: '',
+      ),
+    ];
+    expect(await state.refreshBookings(), isTrue);
+    expect(state.bookings.length, 2);
+    expect(state.bookings.first.status, 'PENDING');
+    expect(state.bookings.first.statusLabel, 'Pending');
+    expect(state.bookings.last.id, 'SVC-5001');
+
+    // Backend par status badla -> agli refresh mein naya status
+    status = 'COMPLETED';
+    expect(await state.refreshBookings(), isTrue);
+    expect(state.bookings.first.statusLabel, 'Completed');
+    expect(state.bookings.length, 2);
+
+    // Backend band -> list waise hi, kuch gayab nahi
+    backendDown = true;
+    expect(await state.refreshBookings(), isFalse);
+    expect(state.bookings.length, 2);
+    expect(state.bookings.first.status, 'COMPLETED');
+    expect(state.bookings.last.id, 'SVC-5001');
+  });
+
+  test('quote refresh: price reply aaye to price, backend band to waise hi',
+      () async {
+    bool responded = false;
+    bool backendDown = false;
+    final AppState state = AppState(quotesFetcher: () async {
+      if (backendDown) throw Exception('backend band');
+      return <QuoteRequest>[
+        QuoteRequest.fromJson(<String, dynamic>{
+          'id': 'quo-501',
+          'material': 'Cement',
+          'quantity': 200,
+          'unit': 'bag',
+          'deliveryAddress': 'Lal Bazar site',
+          'status': responded ? 'RESPONDED' : 'PENDING',
+          'supplierPrice': responded ? 64000 : null,
+          'supplierMessage': responded ? 'Delivery free' : null,
+        }),
+      ];
+    });
+    state.quotes = <QuoteRequest>[
+      const QuoteRequest(
+          id: 'local-quote-5001', material: 'Bricks', quantity: 5000),
+    ];
+    expect(await state.refreshQuotes(), isTrue);
+    expect(state.quotes.first.statusLabel, 'Pending');
+    expect(state.quotes.first.supplierPrice, isNull);
+    expect(state.quotes.last.id, 'local-quote-5001');
+
+    responded = true;
+    expect(await state.refreshQuotes(), isTrue);
+    expect(state.quotes.first.statusLabel, 'Price aa gaya');
+    expect(state.quotes.first.supplierPrice, 64000);
+    expect(state.quotes.first.supplierMessage, 'Delivery free');
+    expect(state.quotes.length, 2);
+
+    backendDown = true;
+    expect(await state.refreshQuotes(), isFalse);
+    expect(state.quotes.length, 2);
+    expect(state.quotes.first.supplierPrice, 64000);
+  });
+
+  testWidgets(
+      'expert services 320dp: khulte hi refresh + 10 sec polling se '
+      'booking status live badle', (WidgetTester tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    String status = 'PENDING';
+    int fetchCount = 0;
+    final AppState state = AppState(bookingsFetcher: () async {
+      fetchCount++;
+      return <ServiceBooking>[backendBooking(status)];
+    });
+    await tester
+        .pumpWidget(MaterialApp(home: ExpertServicesScreen(state: state)));
+    await tester.pump();
+    expect(fetchCount, 1, reason: 'screen khulte hi refresh');
+    await tester.scrollUntilVisible(find.text('Pending'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pump();
+    expect(find.text('Meri bookings'), findsOneWidget);
+    expect(find.text('Pending'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Backend par Confirmed hua; 10 sec polling par screen badle
+    status = 'CONFIRMED';
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pump();
+    expect(fetchCount, greaterThanOrEqualTo(2));
+    expect(find.text('Confirmed'), findsOneWidget);
+    expect(find.text('Pending'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+      'bulk quote 320dp: Meri quote requests mein polling se '
+      'price reply dikhe', (WidgetTester tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    bool responded = false;
+    final AppState state = AppState(quotesFetcher: () async {
+      return <QuoteRequest>[
+        QuoteRequest.fromJson(<String, dynamic>{
+          'id': 'quo-502',
+          'material': 'TMT Steel 12mm',
+          'quantity': 2,
+          'unit': 'ton',
+          'deliveryAddress': 'MG Road',
+          'status': responded ? 'RESPONDED' : 'PENDING',
+          'supplierPrice': responded ? 64000 : null,
+          'supplierMessage':
+              responded ? 'Delivery free, 2 din mein site par' : null,
+        }),
+      ];
+    });
+    await tester.pumpWidget(MaterialApp(home: BulkQuoteScreen(state: state)));
+    await tester.pump();
+    expect(find.text('Meri quote requests'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Pending'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pump();
+    expect(find.text('Pending'), findsOneWidget);
+    expect(find.textContaining('Price:'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    responded = true;
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pump();
+    expect(find.text('Price aa gaya'), findsOneWidget);
+    expect(find.text('Price: ₹64,000'), findsOneWidget);
+    expect(find.textContaining('Delivery free'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('booking confirm 320dp: live status note + status update',
+      (WidgetTester tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    String status = 'PENDING';
+    final AppState state = AppState(bookingsFetcher: () async {
+      return <ServiceBooking>[backendBooking(status)];
+    });
+    state.bookings = <ServiceBooking>[backendBooking('PENDING')];
+    await tester.pumpWidget(MaterialApp(
+      home: BookingConfirmedScreen(state: state, booking: state.bookings.first),
+    ));
+    await tester.pump();
+    expect(find.text('Pending'), findsOneWidget);
+    await tester.scrollUntilVisible(
+        find.textContaining('live update hoga'), 200);
+    await tester.pump();
+    expect(find.textContaining('live update hoga'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    status = 'CONFIRMED';
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pump();
+    await tester.scrollUntilVisible(find.text('Confirmed'), -200);
+    await tester.pump();
+    expect(find.text('Confirmed'), findsOneWidget);
+    expect(find.text('Pending'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
   });
 }

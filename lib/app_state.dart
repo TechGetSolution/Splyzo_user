@@ -5,11 +5,23 @@ import 'demo_data.dart';
 import 'location_service.dart';
 import 'models.dart';
 
+/// Bookings/quotes backend se lane wale function (test mein fake
+/// de sakte hain, asal app mein ApiService wale chalte hain).
+typedef ServiceBookingsFetcher = Future<List<ServiceBooking>> Function();
+typedef QuotesFetcher = Future<List<QuoteRequest>> Function();
+
 /// Poori app ka state. ChangeNotifier based hai, koi extra package nahi.
 /// Shuru mein demo data loaded rehta hai; API se data aa jaye to replace
 /// ho jata hai. API fail ho to demo data hi chalta rehta hai.
 class AppState extends ChangeNotifier {
   final ApiService api = ApiService();
+  final ServiceBookingsFetcher? _bookingsFetcher;
+  final QuotesFetcher? _quotesFetcher;
+
+  AppState(
+      {ServiceBookingsFetcher? bookingsFetcher, QuotesFetcher? quotesFetcher})
+      : _bookingsFetcher = bookingsFetcher,
+        _quotesFetcher = quotesFetcher;
 
   List<Category> categories = List<Category>.from(demoCategories);
 
@@ -83,9 +95,16 @@ class AppState extends ChangeNotifier {
     'Station Road Site',
     'Market Road Home',
   ];
-  final List<Map<String, dynamic>> quotes = <Map<String, dynamic>>[];
-  final List<ServiceBooking> bookings = <ServiceBooking>[];
+
+  /// Meri quote requests + expert bookings. Backend se refresh hoti
+  /// hain (screen khulne par + har 10 sec polling); backend band ho
+  /// to local/demo wali hi dikhti rehti hain.
+  List<QuoteRequest> quotes = <QuoteRequest>[];
+  List<ServiceBooking> bookings = <ServiceBooking>[];
   int _bookingCounter = 5001;
+  int _quoteCounter = 5001;
+  bool _refreshingBookings = false;
+  bool _refreshingQuotes = false;
 
   // ---- Location (app ka main concept: nearby suppliers) ----
   final LocationService locationService = LocationService();
@@ -530,7 +549,7 @@ class AppState extends ChangeNotifier {
     required String address,
     required String note,
   }) async {
-    final ServiceBooking booking = ServiceBooking(
+    ServiceBooking booking = ServiceBooking(
       id: 'SVC-${_bookingCounter++}',
       service: service,
       dateLabel: dateLabel,
@@ -538,34 +557,174 @@ class AppState extends ChangeNotifier {
       address: address,
       note: note,
     );
-    bookings.insert(0, booking);
-    try {
-      await api.createServiceBooking(<String, dynamic>{
-        'serviceId': service.id,
-        'serviceName': service.name,
-        'date': dateLabel,
-        'timeSlot': timeSlot,
-        'address': address,
-        'note': note,
-        'visitCharge': service.visitCharge,
-      });
-    } catch (_) {
-      // Demo mode: booking local save ho gayi hai.
-    }
+    bookings = <ServiceBooking>[booking, ...bookings];
     notifyListeners();
+    try {
+      // Backend contract: serviceId, address, contactName,
+      // contactPhone zaroori; date/time preferredDate/Time mein.
+      final ServiceBooking saved =
+          await api.createServiceBooking(<String, dynamic>{
+        'serviceId': service.id,
+        'address': address,
+        'contactName': userName,
+        'contactPhone': phone,
+        'preferredDate': dateLabel,
+        'preferredTime': timeSlot,
+        'note': note,
+      });
+      if (saved.id.isNotEmpty) {
+        // Local demo id ki jagah backend wali booking (asli id +
+        // status), taaki polling usi ko live update kare.
+        final String localId = booking.id;
+        booking = saved;
+        bookings = bookings
+            .map((ServiceBooking b) => b.id == localId ? saved : b)
+            .toList();
+        notifyListeners();
+      }
+    } catch (_) {
+      // Demo mode: booking local save ho gayi hai, waise hi dikhegi.
+    }
     return booking;
   }
 
-  // ---- Bulk quote ----
-  Future<void> submitQuote(Map<String, dynamic> payload) async {
-    quotes.add(payload);
+  /// Meri bookings backend se refresh karo. Backend wali list sach
+  /// hai (status wahi se update hota hai); jo local demo booking
+  /// backend tak gayi hi nahi (SVC- id) wo neeche bani rehti hai.
+  /// Backend band ho to kuch nahi badalta, demo bookings waise hi.
+  /// True = backend se fresh list aayi.
+  Future<bool> refreshBookings() async {
+    if (_refreshingBookings) return false;
+    _refreshingBookings = true;
     try {
-      await api.createQuote(payload);
+      final ServiceBookingsFetcher fetch =
+          _bookingsFetcher ?? api.fetchServiceBookings;
+      final List<ServiceBooking> remote = await fetch();
+      final Set<String> remoteIds =
+          remote.map((ServiceBooking b) => b.id).toSet();
+      final List<ServiceBooking> localOnly = bookings
+          .where((ServiceBooking b) =>
+              b.id.startsWith('SVC-') && !remoteIds.contains(b.id))
+          .toList();
+      final List<ServiceBooking> merged = <ServiceBooking>[
+        ...remote,
+        ...localOnly,
+      ];
+      if (_bookingsSignature(merged) != _bookingsSignature(bookings)) {
+        bookings = merged;
+        notifyListeners();
+      }
+      return true;
     } catch (_) {
-      // Demo mode: quote local save ho gaya hai.
+      // Backend band hai: demo/local bookings waise hi rahenge.
+      return false;
+    } finally {
+      _refreshingBookings = false;
     }
-    notifyListeners();
   }
+
+  String _bookingsSignature(List<ServiceBooking> list) => list
+      .map((ServiceBooking b) =>
+          '${b.id}|${b.status}|${b.dateLabel}|${b.timeSlot}|${b.address}')
+      .join(';');
+
+  // ---- Bulk quote ----
+  /// Quote request bhejo. Screen wala payload (category, "200 bags"
+  /// jaisi quantity, deliverySite, notes) backend ke format
+  /// (material, quantity number, unit, deliveryAddress, note) mein
+  /// badal kar bheja jata hai. Backend band ho to local request
+  /// PENDING status ke saath list mein dikhti rehti hai.
+  Future<QuoteRequest> submitQuote(Map<String, dynamic> payload) async {
+    final String material =
+        (payload['material'] ?? payload['category'] ?? 'Material').toString();
+    final String rawQty = (payload['quantity'] ?? '').toString().trim();
+    final RegExpMatch? m =
+        RegExp(r'^([\d]+(?:\.\d+)?)\s*(.*)$').firstMatch(rawQty);
+    final double quantity = m == null ? 0 : (double.tryParse(m.group(1)!) ?? 0);
+    String unit = (payload['unit'] ?? '').toString().trim();
+    if (unit.isEmpty && m != null) unit = (m.group(2) ?? '').trim();
+    final String address =
+        (payload['deliveryAddress'] ?? payload['deliverySite'] ?? '')
+            .toString();
+    String note = (payload['note'] ?? payload['notes'] ?? '').toString();
+    final String? preferredDate = payload['preferredDate']?.toString();
+    if (preferredDate != null && preferredDate.isNotEmpty) {
+      final DateTime? d = DateTime.tryParse(preferredDate);
+      final String label =
+          d == null ? preferredDate : '${d.day}/${d.month}/${d.year}';
+      note = note.isEmpty
+          ? 'Preferred delivery date: $label'
+          : '$note (Preferred delivery date: $label)';
+    }
+    QuoteRequest quote = QuoteRequest(
+      id: 'local-quote-${_quoteCounter++}',
+      material: material,
+      quantity: quantity,
+      unit: unit,
+      note: note,
+      deliveryAddress: address,
+    );
+    quotes = <QuoteRequest>[quote, ...quotes];
+    notifyListeners();
+    try {
+      final QuoteRequest saved = await api.createQuote(<String, dynamic>{
+        'material': material,
+        'quantity': quantity,
+        if (unit.isNotEmpty) 'unit': unit,
+        'note': note,
+        'deliveryAddress': address,
+      });
+      if (saved.id.isNotEmpty) {
+        final String localId = quote.id;
+        quote = saved;
+        quotes = quotes
+            .map((QuoteRequest q) => q.id == localId ? saved : q)
+            .toList();
+        notifyListeners();
+      }
+    } catch (_) {
+      // Demo mode: quote local save ho gaya hai, PENDING dikhega.
+    }
+    return quote;
+  }
+
+  /// Meri quote requests backend se refresh karo: status aur price
+  /// reply (supplierPrice) wahi se update hota hai. Local demo
+  /// request (backend tak nahi gayi) neeche bani rehti hai.
+  /// Backend band ho to list waise hi. True = fresh list aayi.
+  Future<bool> refreshQuotes() async {
+    if (_refreshingQuotes) return false;
+    _refreshingQuotes = true;
+    try {
+      final QuotesFetcher fetch = _quotesFetcher ?? api.fetchQuotes;
+      final List<QuoteRequest> remote = await fetch();
+      final Set<String> remoteIds =
+          remote.map((QuoteRequest q) => q.id).toSet();
+      final List<QuoteRequest> localOnly = quotes
+          .where((QuoteRequest q) =>
+              q.id.startsWith('local-quote-') && !remoteIds.contains(q.id))
+          .toList();
+      final List<QuoteRequest> merged = <QuoteRequest>[
+        ...remote,
+        ...localOnly,
+      ];
+      if (_quotesSignature(merged) != _quotesSignature(quotes)) {
+        quotes = merged;
+        notifyListeners();
+      }
+      return true;
+    } catch (_) {
+      // Backend band hai: local quote requests waise hi rahengi.
+      return false;
+    } finally {
+      _refreshingQuotes = false;
+    }
+  }
+
+  String _quotesSignature(List<QuoteRequest> list) => list
+      .map((QuoteRequest q) =>
+          '${q.id}|${q.status}|${q.supplierPrice}|${q.supplierMessage}')
+      .join(';');
 
   void updateProfile({String? name, String? siteName, String? phoneNumber}) {
     if (name != null && name.trim().isNotEmpty) userName = name.trim();

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -6,7 +7,9 @@ import 'app_state.dart';
 import 'models.dart';
 import 'screens_features.dart';
 import 'screens_help.dart';
+import 'location_service.dart';
 import 'screens_shop.dart' show openCart;
+import 'tracking.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -1102,15 +1105,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 }
 
-// ---------------- Track Order (advance live map) ----------------
+// ---------------- Track Order (real Google Map + live status) ----------------
 //
-// NOTE (real GPS ke liye jagah): Abhi ye demo simulation hai - truck
-// order status ke hisaab se route par aage badhta hai. Real launch par
-// yahan Google Maps SDK + delivery partner ki live GPS location
-// (backend websocket/Firebase se) jodein: _routePoints ki jagah asli
-// lat/lng route aur truck position live location se aayegi, ETA bhi
-// Maps Directions API se milega. UI (pill, partner card, items) waisa
-// hi rahega, sirf _LiveRouteMap widget badalna hoga.
+// Real map: google_maps_flutter (lib/tracking.dart mein
+// TrackingGoogleMap). API key --dart-define=GOOGLE_MAPS_API_KEY se
+// aati hai; key na ho to GoogleMap widget banta hi nahi, purana
+// drawn map (_LiveRouteMap) fallback dikhta hai note ke saath.
+// Live status: screen khuli ho to har 5 second backend
+// GET /orders/:id/tracking poll hota hai (status/ETA/marker/timeline
+// khud update). Backend na mile to demo simulation chalti hai.
 
 /// Route ke normalized points (0..1), store se ghar tak.
 const List<Offset> _routePoints = <Offset>[
@@ -1152,10 +1155,23 @@ double _routeLength() {
 class TrackOrderScreen extends StatefulWidget {
   final AppState state;
   final OrderModel order;
+
+  /// Test ke liye fake tracking; na diya jaye to backend API call hoti hai.
+  final OrderTrackingFetcher? trackingFetcher;
+
+  /// Test ke liye API key override; na diya jaye to --dart-define wali key.
+  final String? googleMapsApiKeyOverride;
+
+  /// Backend polling ka gap (default har 5 second).
+  final Duration pollInterval;
+
   const TrackOrderScreen({
     super.key,
     required this.state,
     required this.order,
+    this.trackingFetcher,
+    this.googleMapsApiKeyOverride,
+    this.pollInterval = const Duration(seconds: 5),
   });
 
   @override
@@ -1165,10 +1181,19 @@ class TrackOrderScreen extends StatefulWidget {
 class _TrackOrderScreenState extends State<TrackOrderScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _sim;
+  Timer? _pollTimer;
+  OrderTracking? _live;
+  bool _fetching = false;
+  int _lastDemoMapStep = -1;
+  final DateTime _demoNow = DateTime.now();
 
   OrderModel get order => widget.order;
 
-  /// Status ke hisaab se truck kahan se shuru hoga.
+  String get _apiKey =>
+      (widget.googleMapsApiKeyOverride ?? googleMapsApiKey).trim();
+  bool get _hasMapKey => _apiKey.isNotEmpty;
+
+  /// Status ke hisaab se demo truck kahan se shuru hoga.
   double get _baseProgress {
     switch (order.status) {
       case 'PLACED':
@@ -1186,22 +1211,6 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
     }
   }
 
-  int get _currentStep {
-    switch (order.status) {
-      case 'PLACED':
-        return 0;
-      case 'CONFIRMED':
-      case 'PACKED':
-        return 1;
-      case 'OUT_FOR_DELIVERY':
-        return 2;
-      case 'DELIVERED':
-        return 3;
-      default:
-        return 0;
-    }
-  }
-
   @override
   void initState() {
     super.initState();
@@ -1212,39 +1221,108 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
     if (order.status != 'DELIVERED' && order.status != 'CANCELLED') {
       _sim.repeat();
     }
+    _sim.addListener(_onSimTick);
+    // Real-time: pehle turant, phir har 5 second backend tracking.
+    // Screen band (dispose) hote hi timer band ho jata hai.
+    _refreshTracking();
+    if (order.status != 'DELIVERED' && order.status != 'CANCELLED') {
+      _pollTimer = Timer.periodic(widget.pollInterval, (_) {
+        _refreshTracking();
+      });
+    }
+  }
+
+  /// Real map par demo truck ko har frame nahi, chhote steps mein
+  /// aage badhao (map baar-baar redraw na ho).
+  void _onSimTick() {
+    if (_live != null || !_hasMapKey || !mounted) return;
+    final int step = (_progress * 40).floor();
+    if (step != _lastDemoMapStep) {
+      _lastDemoMapStep = step;
+      setState(() {});
+    }
+  }
+
+  Future<void> _refreshTracking() async {
+    if (_fetching) return;
+    _fetching = true;
+    try {
+      final OrderTrackingFetcher fetch =
+          widget.trackingFetcher ?? widget.state.api.fetchOrderTracking;
+      final OrderTracking data = await fetch(order.id);
+      if (!mounted) return;
+      setState(() => _live = data);
+      if (data.isDelivered || data.isCancelled) {
+        _pollTimer?.cancel();
+        _pollTimer = null;
+        _sim.stop();
+      }
+    } catch (_) {
+      // Backend band hai / tracking nahi mili: demo simulation chalti
+      // rahegi, agli polling par phir koshish hogi.
+    } finally {
+      _fetching = false;
+    }
   }
 
   @override
   void dispose() {
+    _pollTimer?.cancel();
+    _sim.removeListener(_onSimTick);
     _sim.dispose();
     super.dispose();
   }
 
   double get _progress {
+    final OrderTracking? live = _live;
+    if (live != null) {
+      if (live.isDelivered) return 1.0;
+      if (live.isCancelled) return 0;
+      final int? eta = live.etaMinutes;
+      if (eta != null && live.status == 'OUT_FOR_DELIVERY') {
+        return (1 - eta / 30).clamp(0.55, 0.97);
+      }
+      const List<double> byStep = <double>[0.08, 0.30, 0.50, 0.75, 1.0];
+      return byStep[live.currentStepIndex.clamp(0, 4)];
+    }
     if (order.status == 'DELIVERED') return 1.0;
     final double span = math.min(0.34, 1.0 - _baseProgress);
     return (_baseProgress + _sim.value * span).clamp(0.0, 0.98);
   }
 
   int get _etaMins {
+    final OrderTracking? live = _live;
+    if (live != null) {
+      if (live.isDelivered) return 0;
+      if (live.etaMinutes != null) return live.etaMinutes!;
+    }
     if (order.status == 'DELIVERED') return 0;
     final int mins = ((1 - _progress) * 30).ceil();
     return mins < 2 ? 2 : mins;
   }
 
+  /// Dikhane wali tracking: backend wali ho to wahi, warna demo.
+  OrderTracking get _tracking {
+    final OrderTracking? live = _live;
+    if (live != null) return live;
+    return demoTracking(
+      orderId: order.id,
+      status: order.status,
+      progress: _progress,
+      now: _demoNow,
+      customerLocation: widget.state.hasUserLocation
+          ? GeoPoint(widget.state.userLatitude!, widget.state.userLongitude!)
+          : null,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    const List<List<String>> steps = <List<String>>[
-      <String>['Order placed', 'Request sent successfully'],
-      <String>[
-        'Splyzo Store confirmed',
-        'Materials packing ke liye ready hain'
-      ],
-      <String>['Out for delivery', 'Truck site ki taraf nikal gaya'],
-      <String>['Delivered', 'Material site par pahuncha'],
-    ];
-    final bool cancelled = order.status == 'CANCELLED';
-    final bool delivered = order.status == 'DELIVERED';
+    final OrderTracking tracking = _tracking;
+    final bool cancelled = tracking.isCancelled;
+    final bool delivered = tracking.isDelivered;
+    final String partnerName =
+        tracking.partnerName.isEmpty ? 'Ramesh Kumar' : tracking.partnerName;
     return Scaffold(
       appBar: AppBar(title: const Text('Track Order')),
       body: ResponsiveBody(
@@ -1252,37 +1330,83 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
         child: ListView(
           padding: const EdgeInsets.only(top: 16, bottom: 32),
           children: <Widget>[
-            // ---- Live map ----
+            // ---- Arriving pill (ETA live update hota hai) ----
             AnimatedBuilder(
               animation: _sim,
               builder: (BuildContext context, Widget? _) {
-                final double progress = _progress;
-                return Column(
-                  children: <Widget>[
-                    _ArrivingPill(
-                      delivered: delivered,
-                      cancelled: cancelled,
-                      etaMins: _etaMins,
-                      progress: progress,
-                      address: order.address,
-                    ),
-                    const SizedBox(height: 12),
-                    _LiveRouteMap(progress: progress, delivered: delivered),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 16,
-                      runSpacing: 6,
-                      children: <Widget>[
-                        _mapLegend(
-                            Icons.storefront, 'Splyzo Store', AppColors.primary),
-                        _mapLegend(
-                            Icons.local_shipping, 'Truck', AppColors.orange),
-                        _mapLegend(Icons.home, 'Aapki site', AppColors.green),
-                      ],
-                    ),
-                  ],
+                return _ArrivingPill(
+                  delivered: delivered,
+                  cancelled: cancelled,
+                  etaMins: _etaMins,
+                  progress: _progress,
+                  address: order.address,
+                  remainingKm: tracking.remainingKm,
                 );
               },
+            ),
+            const SizedBox(height: 12),
+            // ---- Map: key ho to real Google Map, warna drawn fallback ----
+            if (_hasMapKey)
+              TrackingGoogleMap(
+                tracking: tracking,
+                myLocationEnabled: widget.state.hasUserLocation ||
+                    widget.state.locationStatus == LocationStatus.granted,
+              )
+            else ...<Widget>[
+              AnimatedBuilder(
+                animation: _sim,
+                builder: (BuildContext context, Widget? _) {
+                  return _LiveRouteMap(
+                      progress: _progress, delivered: delivered);
+                },
+              ),
+              const SizedBox(height: 8),
+              const Row(
+                children: <Widget>[
+                  Icon(Icons.map_outlined, size: 16, color: AppColors.textGrey),
+                  SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      googleMapKeyNote,
+                      style:
+                          TextStyle(fontSize: 12.5, color: AppColors.textGrey),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 16,
+              runSpacing: 6,
+              children: <Widget>[
+                _mapLegend(
+                    Icons.storefront, tracking.storeName, AppColors.primary),
+                _mapLegend(Icons.local_shipping, 'Truck', AppColors.orange),
+                _mapLegend(Icons.home, 'Aapki site', AppColors.green),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: <Widget>[
+                Icon(
+                  tracking.isLive ? Icons.sensors : Icons.play_circle_outline,
+                  size: 16,
+                  color: tracking.isLive ? AppColors.green : AppColors.textGrey,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    tracking.isLive
+                        ? 'Live tracking chal rahi hai'
+                            '${tracking.updatedAt != null ? ' • update ${formatTrackingTime(tracking.updatedAt!)}' : ''}'
+                            '${tracking.remainingKm != null ? ' • ${tracking.remainingKm!.toStringAsFixed(1)} km baaki' : ''}'
+                        : 'Demo simulation chal raha hai, backend judne par live location aayegi',
+                    style: const TextStyle(
+                        fontSize: 12.5, color: AppColors.textGrey),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             // ---- Delivery partner ----
@@ -1307,7 +1431,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
                         Text(
                           delivered
                               ? 'Delivery complete ho gayi'
-                              : 'Delivery Partner: Ramesh Kumar',
+                              : 'Delivery Partner: $partnerName',
                           style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w900,
@@ -1317,7 +1441,9 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
                         Text(
                           delivered
                               ? 'Order #${order.id} • ${order.address}'
-                              : 'Truck No. DL-1L 4521 • Order #${order.id}',
+                              : tracking.partnerPhone.isNotEmpty
+                                  ? '${tracking.partnerPhone} • Order #${order.id}'
+                                  : 'Truck No. DL-1L 4521 • Order #${order.id}',
                           style: const TextStyle(
                               color: Colors.white70, fontSize: 12.5),
                         ),
@@ -1330,9 +1456,10 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
                     child: IconButton(
                       onPressed: () {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                              content: Text(
-                                  'Demo mode: real call launch par delivery partner ke number se judegi')),
+                          SnackBar(
+                              content: Text(tracking.partnerPhone.isNotEmpty
+                                  ? 'Delivery partner ka number: ${tracking.partnerPhone}'
+                                  : 'Demo mode: real call launch par delivery partner ke number se judegi')),
                         );
                       },
                       icon: const Icon(Icons.call, color: Colors.white),
@@ -1343,89 +1470,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen>
               ),
             ),
             const SectionTitle(title: 'Delivery progress'),
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                children: List<Widget>.generate(steps.length, (int i) {
-                  final bool done = i <= _currentStep && !cancelled;
-                  final bool current = i == _currentStep && !delivered;
-                  return Padding(
-                    padding:
-                        EdgeInsets.only(bottom: i == steps.length - 1 ? 0 : 22),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: done
-                                ? const Color(0xFFE2F5E9)
-                                : AppColors.background,
-                            border: Border.all(
-                              color: current
-                                  ? AppColors.orange
-                                  : done
-                                      ? AppColors.green
-                                      : AppColors.border,
-                              width: current ? 2.2 : 1,
-                            ),
-                          ),
-                          child: done
-                              ? Icon(
-                                  current ? Icons.local_shipping : Icons.check,
-                                  size: 17,
-                                  color: current
-                                      ? AppColors.orange
-                                      : AppColors.green)
-                              : Center(
-                                  child: Text('${i + 1}',
-                                      style: const TextStyle(
-                                          color: AppColors.textGrey,
-                                          fontWeight: FontWeight.w700)),
-                                ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                steps[i][0],
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  color: done
-                                      ? AppColors.textDark
-                                      : AppColors.textGrey,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                steps[i][1],
-                                style: const TextStyle(
-                                    fontSize: 12, color: AppColors.textGrey),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (current && !cancelled)
-                          const SmallBadge(
-                              label: 'LIVE',
-                              bg: Color(0xFFFFEFE0),
-                              fg: AppColors.orange,
-                              icon: Icons.bolt),
-                      ],
-                    ),
-                  );
-                }),
-              ),
-            ),
+            TrackingTimeline(tracking: tracking),
             const SectionTitle(title: 'Order items'),
             Container(
               padding: const EdgeInsets.all(16),
@@ -1596,12 +1641,14 @@ class _ArrivingPill extends StatelessWidget {
   final int etaMins;
   final double progress;
   final String address;
+  final double? remainingKm;
   const _ArrivingPill({
     required this.delivered,
     required this.cancelled,
     required this.etaMins,
     required this.progress,
     required this.address,
+    this.remainingKm,
   });
 
   @override
@@ -1651,7 +1698,10 @@ class _ArrivingPill extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(address,
+                Text(
+                    remainingKm != null && !delivered && !cancelled
+                        ? '$address • ${remainingKm!.toStringAsFixed(1)} km baaki'
+                        : address,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style:
@@ -2224,7 +2274,14 @@ class ProfileScreen extends StatelessWidget {
 
 class BulkQuoteScreen extends StatefulWidget {
   final AppState state;
-  const BulkQuoteScreen({super.key, required this.state});
+
+  /// Meri quote requests kitni der mein backend se refresh hon.
+  final Duration pollInterval;
+  const BulkQuoteScreen({
+    super.key,
+    required this.state,
+    this.pollInterval = const Duration(seconds: 10),
+  });
 
   @override
   State<BulkQuoteScreen> createState() => _BulkQuoteScreenState();
@@ -2235,6 +2292,8 @@ class _BulkQuoteScreenState extends State<BulkQuoteScreen> {
   final TextEditingController _quantity = TextEditingController();
   late final TextEditingController _site;
   final TextEditingController _notes = TextEditingController();
+  final ScrollController _scroll = ScrollController();
+  Timer? _pollTimer;
   String _category = 'Cement';
   DateTime? _date;
   bool _submitting = false;
@@ -2246,13 +2305,22 @@ class _BulkQuoteScreenState extends State<BulkQuoteScreen> {
     if (widget.state.categories.isNotEmpty) {
       _category = widget.state.categories.first.name;
     }
+    // Real-time: screen khulte hi quote requests refresh, phir har
+    // 10 second polling jab tak screen khuli hai. Backend band ho
+    // to local requests waise hi dikhti hain.
+    widget.state.refreshQuotes();
+    _pollTimer = Timer.periodic(widget.pollInterval, (_) {
+      widget.state.refreshQuotes();
+    });
   }
 
   @override
   void dispose() {
+    _pollTimer?.cancel();
     _quantity.dispose();
     _site.dispose();
     _notes.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -2286,7 +2354,8 @@ class _BulkQuoteScreenState extends State<BulkQuoteScreen> {
         icon: const Icon(Icons.check_circle, color: AppColors.green, size: 48),
         title: const Text('Quote request bhej di gayi'),
         content: const Text(
-          'Splyzo team aapki requirement dekh kar price aur availability ke saath reply karegi.',
+          'Splyzo team aapki requirement dekh kar price aur availability ke saath reply karegi. '
+          'Status aur price reply upar "Meri quote requests" mein live update hoga.',
         ),
         actions: <Widget>[
           ElevatedButton(
@@ -2298,7 +2367,12 @@ class _BulkQuoteScreenState extends State<BulkQuoteScreen> {
       ),
     );
     if (!mounted) return;
-    Navigator.of(context).pop();
+    // Screen par hi raho: nayi request upar "Meri quote requests"
+    // mein dikhe, wahi status/price live update hoga.
+    if (_scroll.hasClients) {
+      await _scroll.animateTo(0,
+          duration: const Duration(milliseconds: 350), curve: Curves.easeOut);
+    }
   }
 
   @override
@@ -2310,6 +2384,7 @@ class _BulkQuoteScreenState extends State<BulkQuoteScreen> {
         child: Form(
           key: _formKey,
           child: ListView(
+            controller: _scroll,
             padding: const EdgeInsets.only(top: 16, bottom: 24),
             children: <Widget>[
               Container(
@@ -2345,6 +2420,99 @@ class _BulkQuoteScreenState extends State<BulkQuoteScreen> {
                   ],
                 ),
               ),
+              const SectionTitle(title: 'Meri quote requests'),
+              AnimatedBuilder(
+                animation: widget.state,
+                builder: (BuildContext context, Widget? _) {
+                  final List<QuoteRequest> mine = widget.state.quotes;
+                  if (mine.isEmpty) {
+                    return const Text(
+                      'Abhi koi quote request nahi hai. Neeche form bhar kar bhejo, '
+                      'status aur price reply yahin live update hoga.',
+                      style: TextStyle(fontSize: 12, color: AppColors.textGrey),
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          'Status aur price reply yahin live update hota hai.',
+                          style: TextStyle(
+                              fontSize: 12, color: AppColors.textGrey),
+                        ),
+                      ),
+                      ...mine.map((QuoteRequest q) => Container(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    const Icon(Icons.request_quote_outlined,
+                                        color: AppColors.orange),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: <Widget>[
+                                          Text(
+                                              '${q.material} • ${q.quantityLabel}',
+                                              style: const TextStyle(
+                                                  fontWeight: FontWeight.w800,
+                                                  color: AppColors.textDark)),
+                                          if (q.deliveryAddress
+                                              .isNotEmpty) ...<Widget>[
+                                            const SizedBox(height: 2),
+                                            Text(q.deliveryAddress,
+                                                style: const TextStyle(
+                                                    fontSize: 12,
+                                                    color: AppColors.textGrey)),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    StatusChip(
+                                      label: q.statusLabel,
+                                      color: statusColor(q.status),
+                                    ),
+                                  ],
+                                ),
+                                if (q.supplierPrice != null) ...<Widget>[
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    'Price: ${money(q.supplierPrice!)}',
+                                    style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w900,
+                                        color: AppColors.green),
+                                  ),
+                                  if (q.supplierMessage.isNotEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 2),
+                                      child: Text(q.supplierMessage,
+                                          style: const TextStyle(
+                                              fontSize: 12,
+                                              color: AppColors.textGrey)),
+                                    ),
+                                ],
+                              ],
+                            ),
+                          )),
+                    ],
+                  );
+                },
+              ),
               const SectionTitle(title: 'Project requirements'),
               const Text('Material category *',
                   style: TextStyle(
@@ -2359,8 +2527,9 @@ class _BulkQuoteScreenState extends State<BulkQuoteScreen> {
                     selected: _category == c.name,
                     onSelected: (_) => setState(() => _category = c.name),
                     labelStyle: TextStyle(
-                      color:
-                          _category == c.name ? Colors.white : AppColors.primary,
+                      color: _category == c.name
+                          ? Colors.white
+                          : AppColors.primary,
                       fontWeight: FontWeight.w700,
                     ),
                   );

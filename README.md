@@ -52,14 +52,20 @@ profile aur bulk quote form. Full responsive (phone + tablet).
   bricks/cement jaise bulk material ke liye.
 - **Cart**: item photo, variant chip, price, "- qty +" pill stepper,
   Price Details aur Instant Delivery badge.
-- **Track Order (live map)**: map par drawn route (sadkein, blocks,
-  park), truck icon animation ke saath route par aage badhta hai
-  (demo simulation, order status ke hisaab se position), supplier aur
-  ghar ke pin, "Arriving in X mins" pill ETA countdown + progress
-  line ke saath, delivery partner card call button ke saath, order
-  items (variant chip ke saath) aur Price Details. Real GPS launch
-  par Google Maps key se judega - code mein uski saaf jagah/comment
-  hai (`lib/screens_order.dart` mein Track Order section).
+- **Track Order (real Google Map + live status)**: API key mili ho to
+  asli Google Map (`google_maps_flutter`) - Splyzo Store pin, ghar
+  pin, truck icon wala delivery partner marker, route polyline aur
+  current location ka neela dot (location permission mili ho tab).
+  Key na ho to purana drawn map fallback dikhta hai note ke saath
+  ("Google Map key lagane par real map dikhega"), app crash/blank
+  nahi hoti. Screen khuli ho to har 5 second backend
+  `GET /api/v1/orders/:id/tracking` poll hota hai - status, ETA,
+  marker aur timeline khud update; screen band to timer band.
+  Backend na mile to demo simulation aage badhti rehti hai. Map ke
+  neeche poori timeline time ke saath: Order placed, Confirmed,
+  Packed, Out for delivery, Delivered (ho gaya hara tick, abhi wala
+  orange pulse + LIVE, baki grey). Code: `lib/tracking.dart` +
+  `lib/screens_order.dart` ka Track Order section.
 - **Checkout payment modes**: Cash on Delivery (COD), UPI, Card, Bank
   Transfer radio list + "Proceed to Pay" + secure note. Coupon aur
   Express/Standard/Scheduled delivery options pehle jaise hi hain.
@@ -150,3 +156,45 @@ Gupta Hardware, Lal Bazar), taaki pura flow test ho sake.
 
 Demo mode mein koi bhi 6-digit OTP chalega, example: **123456**.
 Real SMS OTP ke liye backend mein MSG91/Twilio jaisa provider lagega.
+
+## Google Maps API key lagana (real map ke liye)
+
+Key code mein hardcode nahi hai. Google Cloud Console se Maps SDK
+for Android + Maps SDK for iOS enabled key banao, phir:
+
+### Android (ek hi command, key har jagah khud jaati hai)
+
+```bash
+flutter run --dart-define=GOOGLE_MAPS_API_KEY=YOUR_KEY_HERE
+# APK (universal, saare Android phones):
+flutter build apk --release --target-platform android-arm,android-arm64 --dart-define=GOOGLE_MAPS_API_KEY=YOUR_KEY_HERE
+```
+
+Ye ek dart-define do kaam karta hai: (1) app ko pata chalta hai ki
+key hai, isliye real GoogleMap widget banta hai (`lib/tracking.dart`
+mein `googleMapsApiKey`), (2) `android/app/build.gradle.kts` usi
+dart-define ko padhkar `manifestPlaceholders` se
+`AndroidManifest.xml` ke `${GOOGLE_MAPS_API_KEY}` meta-data
+(`com.google.android.geo.API_KEY`) mein bhar deta hai. Chaaho to
+environment variable `GOOGLE_MAPS_API_KEY` ya
+`-PGOOGLE_MAPS_API_KEY=...` gradle property bhi chalegi, lekin app
+ko key hai ye batane ke liye `--dart-define` phir bhi dena hoga.
+
+### iOS (key do jagah, dono zaroori)
+
+1. `ios/Flutter/Debug.xcconfig` aur `ios/Flutter/Release.xcconfig`
+   dono mein khali line mein key lagao: `GOOGLE_MAPS_API_KEY = YOUR_KEY_HERE`
+   (ye `ios/Runner/Info.plist` ke `GoogleMapsApiKey` placeholder
+   `$(GOOGLE_MAPS_API_KEY)` mein jaati hai, aur
+   `ios/Runner/AppDelegate.swift` use padhkar
+   `GMSServices.provideAPIKey(...)` call karta hai).
+2. Run/build mein wahi key dart-define se bhi do:
+   `flutter run --dart-define=GOOGLE_MAPS_API_KEY=YOUR_KEY_HERE`
+
+### Key na ho to?
+
+Kuch mat karo - app normal chalegi. Tracking screen par purana
+drawn map fallback dikhega chhote note ke saath: "Google Map key
+lagane par real map dikhega". GoogleMap widget banta hi nahi,
+isliye blank map ya crash nahi hoga. Backend bhi na ho to demo
+simulation (truck aage badhta hai, ETA ghatta hai) chalti rahegi.

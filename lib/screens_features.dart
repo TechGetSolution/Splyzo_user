@@ -314,7 +314,8 @@ class _QuantityCalculatorScreenState extends State<QuantityCalculatorScreen> {
                       Text(
                         '${product.name} - ${money(_calcVariant(product)?.price ?? product.price)} / ${_calcVariant(product)?.label ?? product.unit}',
                         style: const TextStyle(
-                            fontWeight: FontWeight.w700, color: AppColors.primary),
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary),
                       ),
                       const SizedBox(height: 12),
                       PrimaryButton(
@@ -383,9 +384,43 @@ IconData serviceIcon(String id) {
   return Icons.handyman_outlined;
 }
 
-class ExpertServicesScreen extends StatelessWidget {
+class ExpertServicesScreen extends StatefulWidget {
   final AppState state;
-  const ExpertServicesScreen({super.key, required this.state});
+
+  /// Meri bookings kitni der mein backend se refresh hon.
+  final Duration pollInterval;
+  const ExpertServicesScreen({
+    super.key,
+    required this.state,
+    this.pollInterval = const Duration(seconds: 10),
+  });
+
+  @override
+  State<ExpertServicesScreen> createState() => _ExpertServicesScreenState();
+}
+
+class _ExpertServicesScreenState extends State<ExpertServicesScreen> {
+  Timer? _pollTimer;
+
+  AppState get state => widget.state;
+
+  @override
+  void initState() {
+    super.initState();
+    // Real-time: screen khulte hi bookings refresh, phir har
+    // 10 second polling jab tak screen khuli hai. Backend band
+    // ho to demo/local bookings waise hi dikhti hain.
+    state.refreshBookings();
+    _pollTimer = Timer.periodic(widget.pollInterval, (_) {
+      state.refreshBookings();
+    });
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -403,7 +438,10 @@ class ExpertServicesScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: <Color>[AppColors.primaryDark, AppColors.primaryLight],
+                      colors: <Color>[
+                        AppColors.primaryDark,
+                        AppColors.primaryLight
+                      ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -542,6 +580,13 @@ class ExpertServicesScreen extends StatelessWidget {
                 ),
                 if (state.bookings.isNotEmpty) ...<Widget>[
                   const SectionTitle(title: 'Meri bookings'),
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      'Booking ka status yahin live update hota hai.',
+                      style: TextStyle(fontSize: 12, color: AppColors.textGrey),
+                    ),
+                  ),
                   ...state.bookings.map((ServiceBooking b) => Container(
                         margin: const EdgeInsets.only(bottom: 12),
                         padding: const EdgeInsets.all(16),
@@ -551,6 +596,7 @@ class ExpertServicesScreen extends StatelessWidget {
                           border: Border.all(color: AppColors.border),
                         ),
                         child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
                             Icon(serviceIcon(b.service.id),
                                 color: AppColors.orange),
@@ -563,15 +609,26 @@ class ExpertServicesScreen extends StatelessWidget {
                                       style: const TextStyle(
                                           fontWeight: FontWeight.w800,
                                           color: AppColors.textDark)),
+                                  const SizedBox(height: 2),
                                   Text(
-                                      '${b.dateLabel} • ${b.timeSlot} • ${b.address}',
+                                      <String>[
+                                        b.dateLabel,
+                                        b.timeSlot,
+                                        b.address,
+                                      ]
+                                          .where((String s) => s.isNotEmpty)
+                                          .join(' • '),
                                       style: const TextStyle(
                                           fontSize: 12,
                                           color: AppColors.textGrey)),
                                 ],
                               ),
                             ),
-                            const StatusChip(label: 'Confirmed'),
+                            const SizedBox(width: 8),
+                            StatusChip(
+                              label: b.statusLabel,
+                              color: statusColor(b.status),
+                            ),
                           ],
                         ),
                       )),
@@ -738,8 +795,9 @@ class _ServiceBookingScreenState extends State<ServiceBookingScreen> {
                           selected: _slot == slot,
                           onSelected: (_) => setState(() => _slot = slot),
                           labelStyle: TextStyle(
-                            color:
-                                _slot == slot ? Colors.white : AppColors.primary,
+                            color: _slot == slot
+                                ? Colors.white
+                                : AppColors.primary,
                             fontWeight: FontWeight.w700,
                           ),
                         ))
@@ -786,72 +844,135 @@ class _ServiceBookingScreenState extends State<ServiceBookingScreen> {
   }
 }
 
-class BookingConfirmedScreen extends StatelessWidget {
+class BookingConfirmedScreen extends StatefulWidget {
   final AppState state;
   final ServiceBooking booking;
-  const BookingConfirmedScreen(
-      {super.key, required this.state, required this.booking});
+  final Duration pollInterval;
+  const BookingConfirmedScreen({
+    super.key,
+    required this.state,
+    required this.booking,
+    this.pollInterval = const Duration(seconds: 10),
+  });
+
+  @override
+  State<BookingConfirmedScreen> createState() => _BookingConfirmedScreenState();
+}
+
+class _BookingConfirmedScreenState extends State<BookingConfirmedScreen> {
+  Timer? _pollTimer;
+
+  /// Hamesha state wali taza booking dikhao (polling se status
+  /// badle to yahan bhi badle); na mile to jo booking mili thi wahi.
+  ServiceBooking get booking {
+    for (final ServiceBooking b in widget.state.bookings) {
+      if (b.id == widget.booking.id) return b;
+    }
+    return widget.booking;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.state.refreshBookings();
+    _pollTimer = Timer.periodic(widget.pollInterval, (_) {
+      widget.state.refreshBookings();
+    });
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Booking confirmed')),
-      body: ResponsiveBody(
-        maxWidth: 640,
-        child: ListView(
-          padding: const EdgeInsets.only(top: 32, bottom: 32),
-          children: <Widget>[
-            const Center(
-              child: CircleAvatar(
-                radius: 55,
-                backgroundColor: Color(0xFFE2F5E9),
-                child: Icon(Icons.check, size: 54, color: AppColors.green),
-              ),
+    return AnimatedBuilder(
+      animation: widget.state,
+      builder: (BuildContext context, Widget? _) {
+        final ServiceBooking booking = this.booking;
+        return Scaffold(
+          appBar: AppBar(title: const Text('Booking confirmed')),
+          body: ResponsiveBody(
+            maxWidth: 640,
+            child: ListView(
+              padding: const EdgeInsets.only(top: 32, bottom: 32),
+              children: <Widget>[
+                const Center(
+                  child: CircleAvatar(
+                    radius: 55,
+                    backgroundColor: Color(0xFFE2F5E9),
+                    child: Icon(Icons.check, size: 54, color: AppColors.green),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                const Text('Booking ho gayi!',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.primary)),
+                const SizedBox(height: 8),
+                Text(
+                  '${booking.service.name} ${booking.dateLabel} ko ${booking.timeSlot} par aayega.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.textGrey),
+                ),
+                const SizedBox(height: 28),
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Column(
+                    children: <Widget>[
+                      _row('Booking ID', booking.id),
+                      const SizedBox(height: 12),
+                      _row('Service', booking.service.name),
+                      const SizedBox(height: 12),
+                      _row('Date / Time',
+                          '${booking.dateLabel} • ${booking.timeSlot}'),
+                      const SizedBox(height: 12),
+                      _row('Address', booking.address),
+                      const SizedBox(height: 12),
+                      _row('Visit charge', money(booking.service.visitCharge)),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: <Widget>[
+                          const Expanded(
+                            child: Text('Status',
+                                style: TextStyle(color: AppColors.textGrey)),
+                          ),
+                          StatusChip(
+                            label: booking.statusLabel,
+                            color: statusColor(booking.status),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Note: Booking ka status yahin live update hoga. '
+                  'Pending se Confirmed ya Completed hote hi yahan aur '
+                  '"Meri bookings" mein naya status dikh jayega.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.textGrey, fontSize: 12),
+                ),
+                const SizedBox(height: 28),
+                PrimaryButton(
+                  label: 'Meri bookings dekho',
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
             ),
-            const SizedBox(height: 24),
-            const Text('Booking ho gayi!',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.primary)),
-            const SizedBox(height: 8),
-            Text(
-              '${booking.service.name} ${booking.dateLabel} ko ${booking.timeSlot} par aayega.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textGrey),
-            ),
-            const SizedBox(height: 28),
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                children: <Widget>[
-                  _row('Booking ID', booking.id),
-                  const SizedBox(height: 12),
-                  _row('Service', booking.service.name),
-                  const SizedBox(height: 12),
-                  _row('Date / Time',
-                      '${booking.dateLabel} • ${booking.timeSlot}'),
-                  const SizedBox(height: 12),
-                  _row('Address', booking.address),
-                  const SizedBox(height: 12),
-                  _row('Visit charge', money(booking.service.visitCharge)),
-                ],
-              ),
-            ),
-            const SizedBox(height: 28),
-            PrimaryButton(
-              label: 'Meri bookings dekho',
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 

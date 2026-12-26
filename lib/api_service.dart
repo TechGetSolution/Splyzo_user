@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'demo_data.dart';
 import 'models.dart';
+import 'tracking.dart';
 
 /// Splyzo API service. Contract: docs/MASTER_PLAN.md (base /api/v1).
 /// Base URL --dart-define=API_BASE_URL se aata hai.
@@ -194,12 +196,57 @@ class ApiService {
     return _asList(_decode(res)).map(OrderModel.fromJson).toList();
   }
 
-  Future<void> createServiceBooking(Map<String, dynamic> payload) async {
+  /// Order ki live tracking: status, steps (time ke saath), partner,
+  /// truck/store/ghar ki location, ETA aur route.
+  /// GET /orders/:id/tracking (base /api/v1 pehle se hai).
+  /// Fail ho to exception; caller demo simulation chalata hai.
+  Future<OrderTracking> fetchOrderTracking(String orderId) async {
+    final http.Response res = await http
+        .get(_uri('/orders/${Uri.encodeComponent(orderId)}/tracking'),
+            headers: _headers)
+        .timeout(const Duration(seconds: 4));
+    final dynamic data = _decode(res);
+    if (data is Map) {
+      return OrderTracking.fromJson(Map<String, dynamic>.from(data));
+    }
+    throw Exception('Tracking response samajh nahi aaya');
+  }
+
+  /// Backend booking ko model mein badlo; demo expert list se
+  /// service mil jaye to usi ka naam/icon wala expert lagta hai.
+  ServiceBooking _bookingFromJson(Map<String, dynamic> j) {
+    ExpertService? svc;
+    for (final ExpertService s in demoServices) {
+      if (s.id == (j['serviceId'] ?? '').toString()) {
+        svc = s;
+        break;
+      }
+    }
+    return ServiceBooking.fromJson(j, service: svc);
+  }
+
+  /// Booking banao; backend wali booking (asli id + PENDING status)
+  /// wapas milti hai, taaki baad ki polling usi id ko update kare.
+  Future<ServiceBooking> createServiceBooking(
+      Map<String, dynamic> payload) async {
     final http.Response res = await http
         .post(_uri('/services/bookings'),
             headers: _headers, body: jsonEncode(payload))
         .timeout(const Duration(seconds: 5));
-    _decode(res);
+    final dynamic data = _decode(res);
+    if (data is Map) {
+      return _bookingFromJson(Map<String, dynamic>.from(data));
+    }
+    throw Exception('Booking response samajh nahi aaya');
+  }
+
+  /// Meri bookings backend se (status ke saath). Polling ke liye.
+  /// Fail ho to exception; caller demo/local bookings rakhta hai.
+  Future<List<ServiceBooking>> fetchServiceBookings() async {
+    final http.Response res = await http
+        .get(_uri('/services/bookings'), headers: _headers)
+        .timeout(const Duration(seconds: 5));
+    return _asList(_decode(res)).map(_bookingFromJson).toList();
   }
 
   Future<void> suggestProduct(Map<String, dynamic> payload) async {
@@ -210,10 +257,25 @@ class ApiService {
     _decode(res);
   }
 
-  Future<void> createQuote(Map<String, dynamic> payload) async {
+  /// Quote request bhejo; backend wali request (asli id + status)
+  /// wapas milti hai, taaki polling usi par price reply dikhaye.
+  Future<QuoteRequest> createQuote(Map<String, dynamic> payload) async {
     final http.Response res = await http
         .post(_uri('/quotes'), headers: _headers, body: jsonEncode(payload))
         .timeout(const Duration(seconds: 5));
-    _decode(res);
+    final dynamic data = _decode(res);
+    if (data is Map) {
+      return QuoteRequest.fromJson(Map<String, dynamic>.from(data));
+    }
+    throw Exception('Quote response samajh nahi aaya');
+  }
+
+  /// Meri quote requests backend se (status + supplier price ke
+  /// saath). Polling ke liye; fail ho to caller local list rakhta hai.
+  Future<List<QuoteRequest>> fetchQuotes() async {
+    final http.Response res = await http
+        .get(_uri('/quotes'), headers: _headers)
+        .timeout(const Duration(seconds: 5));
+    return _asList(_decode(res)).map(QuoteRequest.fromJson).toList();
   }
 }
