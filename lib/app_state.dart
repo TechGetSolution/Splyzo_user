@@ -14,13 +14,16 @@ typedef QuotesFetcher = Future<List<QuoteRequest>> Function();
 /// Shuru mein demo data loaded rehta hai; API se data aa jaye to replace
 /// ho jata hai. API fail ho to demo data hi chalta rehta hai.
 class AppState extends ChangeNotifier {
-  final ApiService api = ApiService();
+  final ApiService api;
   final ServiceBookingsFetcher? _bookingsFetcher;
   final QuotesFetcher? _quotesFetcher;
 
   AppState(
-      {ServiceBookingsFetcher? bookingsFetcher, QuotesFetcher? quotesFetcher})
-      : _bookingsFetcher = bookingsFetcher,
+      {ApiService? api,
+      ServiceBookingsFetcher? bookingsFetcher,
+      QuotesFetcher? quotesFetcher})
+      : api = api ?? ApiService(),
+        _bookingsFetcher = bookingsFetcher,
         _quotesFetcher = quotesFetcher;
 
   List<Category> categories = List<Category>.from(demoCategories);
@@ -236,6 +239,7 @@ class AppState extends ChangeNotifier {
   }
 
   String userName = 'Splyzo Customer';
+  String userEmail = '';
   String phone = '';
   String site = 'Lal Bazar';
   bool usingDemoData = true;
@@ -726,8 +730,10 @@ class AppState extends ChangeNotifier {
           '${q.id}|${q.status}|${q.supplierPrice}|${q.supplierMessage}')
       .join(';');
 
-  void updateProfile({String? name, String? siteName, String? phoneNumber}) {
+  void updateProfile(
+      {String? name, String? email, String? siteName, String? phoneNumber}) {
     if (name != null && name.trim().isNotEmpty) userName = name.trim();
+    if (email != null && email.trim().isNotEmpty) userEmail = email.trim();
     if (siteName != null && siteName.trim().isNotEmpty) {
       site = siteName.trim();
     }

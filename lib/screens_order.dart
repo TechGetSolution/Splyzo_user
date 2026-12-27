@@ -1999,9 +1999,13 @@ class ProfileScreen extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              state.phone.isEmpty
-                                  ? 'Manage account and preferences'
-                                  : '+91 ${state.phone} • ${state.site}',
+                              state.phone.isNotEmpty
+                                  ? '+91 ${state.phone} • ${state.site}'
+                                  : state.userEmail.isNotEmpty
+                                      ? '${state.userEmail} • ${state.site}'
+                                      : 'Manage account and preferences',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                   color: AppColors.textGrey, fontSize: 13),
                             ),

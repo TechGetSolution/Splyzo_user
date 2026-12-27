@@ -38,6 +38,7 @@ void main() {
         'calculator': (AppState s) => QuantityCalculatorScreen(state: s),
         'expert services': (AppState s) => ExpertServicesScreen(state: s),
         'bulk quote': (AppState s) => BulkQuoteScreen(state: s),
+        'otp': (AppState s) => OtpScreen(state: s, phone: '9876543210'),
         'login': (AppState s) => LoginScreen(state: s),
         'onboarding': (AppState s) => OnboardingScreen(state: s),
       };

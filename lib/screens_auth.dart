@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
+import 'api_service.dart';
 import 'app_state.dart';
 import 'shell.dart';
 import 'theme.dart';
@@ -247,9 +249,116 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
+/// Google account se mili jaankari (naam/email + backend ko bhejne
+/// wala idToken). Test mein fake authenticator yahi deta hai.
+class GoogleAccountInfo {
+  final String? name;
+  final String? email;
+  final String idToken;
+  const GoogleAccountInfo({this.name, this.email, required this.idToken});
+}
+
+/// Google sign-in karne wala function. Asal app mein plugin wala
+/// [_pluginGoogleSignIn] chalta hai; null matlab user ne cancel kiya.
+typedef GoogleAuthenticator = Future<GoogleAccountInfo?> Function(
+    String webClientId);
+
+bool _googleSignInInitialized = false;
+
+/// Asli Google sign-in (google_sign_in plugin). Web client ID
+/// serverClientId ke roop mein jati hai taaki idToken backend
+/// verify kar sake. Cancel/error par GoogleSignInException aata hai,
+/// caller saaf message dikhata hai — crash kabhi nahi.
+Future<GoogleAccountInfo?> _pluginGoogleSignIn(String webClientId) async {
+  final GoogleSignIn signIn = GoogleSignIn.instance;
+  if (!_googleSignInInitialized) {
+    await signIn.initialize(serverClientId: webClientId);
+    _googleSignInInitialized = true;
+  }
+  final GoogleSignInAccount account = await signIn.authenticate();
+  final String? idToken = account.authentication.idToken;
+  if (idToken == null || idToken.isEmpty) {
+    throw const GoogleSignInException(
+      code: GoogleSignInExceptionCode.unknownError,
+      description: 'Google idToken nahi mila',
+    );
+  }
+  return GoogleAccountInfo(
+    name: account.displayName,
+    email: account.email,
+    idToken: idToken,
+  );
+}
+
+/// Google 'G' jaisa rang-biranga nishaan (bina image asset ke).
+class _GoogleGIcon extends StatelessWidget {
+  const _GoogleGIcon();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 22,
+      height: 22,
+      child: CustomPaint(painter: _GoogleGPainter()),
+    );
+  }
+}
+
+class _GoogleGPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double stroke = size.width * 0.16;
+    final Rect rect = Rect.fromLTWH(
+      stroke / 2,
+      stroke / 2,
+      size.width - stroke,
+      size.height - stroke,
+    );
+    Paint arc(Color color) => Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke;
+    const double deg = 3.141592653589793 / 180;
+    // Upar laal, baayein peela, neeche hara, daayein neela.
+    canvas.drawArc(
+        rect, 200 * deg, 120 * deg, false, arc(const Color(0xFFEA4335)));
+    canvas.drawArc(
+        rect, 115 * deg, 85 * deg, false, arc(const Color(0xFFFBBC05)));
+    canvas.drawArc(
+        rect, 20 * deg, 95 * deg, false, arc(const Color(0xFF34A853)));
+    canvas.drawArc(
+        rect, 320 * deg, 60 * deg, false, arc(const Color(0xFF4285F4)));
+    // Beech ki neeli patti (G ka khula hissa).
+    final Paint bar = Paint()
+      ..color = const Color(0xFF4285F4)
+      ..strokeWidth = stroke;
+    canvas.drawLine(
+      Offset(size.width * 0.52, size.height * 0.5),
+      Offset(size.width - stroke / 2, size.height * 0.5),
+      bar,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
 class LoginScreen extends StatefulWidget {
   final AppState state;
-  const LoginScreen({super.key, required this.state});
+
+  /// Google web client ID (--dart-define=GOOGLE_WEB_CLIENT_ID=...).
+  /// Khali ho to Google button setup-pending message dikhata hai,
+  /// OTP login waise hi chalta rehta hai.
+  final String googleWebClientId;
+  final GoogleAuthenticator? googleAuthenticator;
+
+  const LoginScreen({
+    super.key,
+    required this.state,
+    this.googleWebClientId =
+        const String.fromEnvironment('GOOGLE_WEB_CLIENT_ID'),
+    this.googleAuthenticator,
+  });
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -259,6 +368,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _phone = TextEditingController();
   bool _loading = false;
+  bool _googleLoading = false;
 
   @override
   void dispose() {
@@ -266,22 +376,86 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
   Future<void> _sendOtp() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _loading = true);
     final String phone = _phone.text.trim();
+    OtpRequestResult result =
+        const OtpRequestResult(OtpRequestStatus.demoFallback);
     try {
-      await widget.state.api.requestOtp(phone);
+      result = await widget.state.api.requestOtp(phone);
     } catch (_) {
       // Demo mode: backend band hai to bhi OTP screen khulegi.
     }
     if (!mounted) return;
     setState(() => _loading = false);
+    if (!result.canContinue) {
+      _showMessage(result.message ??
+          'OTP nahi bheja ja saka — number check karke dobara try karo');
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => OtpScreen(state: widget.state, phone: phone),
       ),
     );
+  }
+
+  Future<void> _googleLogin() async {
+    final String clientId = widget.googleWebClientId.trim();
+    if (clientId.isEmpty) {
+      // Config abhi nahi hai: crash bilkul nahi, saaf message.
+      _showMessage(
+          'Google login setup baki hai — abhi mobile OTP se login karo');
+      return;
+    }
+    setState(() => _googleLoading = true);
+    try {
+      final GoogleAuthenticator authenticate =
+          widget.googleAuthenticator ?? _pluginGoogleSignIn;
+      final GoogleAccountInfo? account = await authenticate(clientId);
+      if (!mounted) return;
+      if (account == null) {
+        _showMessage('Google login cancel ho gaya — OTP se login kar sakte ho');
+        return;
+      }
+      final GoogleLoginResult user =
+          await widget.state.api.googleLogin(account.idToken);
+      if (!mounted) return;
+      widget.state.updateProfile(
+        name: user.name ?? account.name,
+        email: user.email ?? account.email,
+        phoneNumber: user.phone,
+      );
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(
+          builder: (_) => MainShell(state: widget.state),
+        ),
+        (Route<dynamic> r) => false,
+      );
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        _showMessage('Google login cancel ho gaya — OTP se login kar sakte ho');
+      } else if (e.code == GoogleSignInExceptionCode.clientConfigurationError ||
+          e.code == GoogleSignInExceptionCode.providerConfigurationError) {
+        _showMessage(
+            'Google login setup baki hai — abhi mobile OTP se login karo');
+      } else {
+        _showMessage('Google login nahi ho paya — OTP se login karo');
+      }
+    } catch (_) {
+      // Backend reject / network fail: OTP ka raasta khula hai.
+      _showMessage('Google login verify nahi ho paya — OTP se login karo');
+    } finally {
+      if (mounted) setState(() => _googleLoading = false);
+    }
   }
 
   @override
@@ -354,23 +528,87 @@ class _LoginScreenState extends State<LoginScreen> {
                       PrimaryButton(
                         label: 'Send OTP',
                         loading: _loading,
-                        onPressed: _sendOtp,
+                        onPressed: _googleLoading ? null : _sendOtp,
+                      ),
+                      const SizedBox(height: 18),
+                      const Row(
+                        children: <Widget>[
+                          Expanded(child: Divider(color: AppColors.border)),
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 12),
+                            child: Text(
+                              'ya',
+                              style: TextStyle(
+                                color: AppColors.textGrey,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Expanded(child: Divider(color: AppColors.border)),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      OutlinedButton(
+                        key: const ValueKey<String>('google-login-button'),
+                        onPressed:
+                            (_loading || _googleLoading) ? null : _googleLogin,
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: AppColors.textDark,
+                          side: const BorderSide(color: Color(0xFFDADCE0)),
+                          minimumSize: const Size.fromHeight(54),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        child: _googleLoading
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: AppColors.primary,
+                                ),
+                              )
+                            : const Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: <Widget>[
+                                  _GoogleGIcon(),
+                                  SizedBox(width: 12),
+                                  Flexible(
+                                    child: Text(
+                                      'Google se login karo',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textDark,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                       ),
                       const SizedBox(height: 14),
                       OutlinedButton(
-                        onPressed: () {
-                          Navigator.of(context).pushAndRemoveUntil(
-                            MaterialPageRoute<void>(
-                              builder: (_) => MainShell(state: widget.state),
-                            ),
-                            (Route<dynamic> r) => false,
-                          );
-                        },
+                        onPressed: _googleLoading
+                            ? null
+                            : () {
+                                Navigator.of(context).pushAndRemoveUntil(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) =>
+                                        MainShell(state: widget.state),
+                                  ),
+                                  (Route<dynamic> r) => false,
+                                );
+                              },
                         child: const Text('Guest ke roop mein dekho'),
                       ),
                       const SizedBox(height: 20),
                       const Text(
-                        'Demo mode: OTP screen par koi bhi 6-digit OTP chalega (example 123456).',
+                        'Demo mode: OTP 123456',
                         style:
                             TextStyle(color: AppColors.textGrey, fontSize: 12),
                       ),
@@ -396,39 +634,175 @@ class OtpScreen extends StatefulWidget {
 }
 
 class _OtpScreenState extends State<OtpScreen> {
-  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  final TextEditingController _otp = TextEditingController();
+  static const int _otpLength = 6;
+  static const int _resendSeconds = 30;
+
+  final List<TextEditingController> _controllers =
+      List<TextEditingController>.generate(
+          _otpLength, (_) => TextEditingController());
+  late final List<FocusNode> _focusNodes;
+  Timer? _timer;
+  int _secondsLeft = _resendSeconds;
   bool _loading = false;
+  bool _resending = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNodes = List<FocusNode>.generate(_otpLength, (int i) {
+      return FocusNode(onKeyEvent: (FocusNode node, KeyEvent event) {
+        // Khaali box par backspace: pichhle box par jao aur use saaf karo.
+        if (event is KeyDownEvent &&
+            event.logicalKey == LogicalKeyboardKey.backspace &&
+            _controllers[i].text.isEmpty &&
+            i > 0) {
+          _controllers[i - 1].clear();
+          _focusBox(i - 1);
+          if (_error != null) setState(() => _error = null);
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      });
+    });
+    _startTimer();
+  }
 
   @override
   void dispose() {
-    _otp.dispose();
+    _timer?.cancel();
+    for (final TextEditingController c in _controllers) {
+      c.dispose();
+    }
+    for (final FocusNode n in _focusNodes) {
+      n.dispose();
+    }
     super.dispose();
   }
 
+  void _startTimer() {
+    _timer?.cancel();
+    setState(() => _secondsLeft = _resendSeconds);
+    _timer = Timer.periodic(const Duration(seconds: 1), (Timer t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      if (_secondsLeft <= 1) {
+        t.cancel();
+        setState(() => _secondsLeft = 0);
+      } else {
+        setState(() => _secondsLeft--);
+      }
+    });
+  }
+
+  String get _code =>
+      _controllers.map((TextEditingController c) => c.text).join();
+
+  void _focusBox(int i) {
+    _focusNodes[i].requestFocus();
+    final TextEditingController c = _controllers[i];
+    c.selection = TextSelection(baseOffset: 0, extentOffset: c.text.length);
+  }
+
+  void _onChanged(int index, String value) {
+    if (_error != null) setState(() => _error = null);
+    final String digits = value.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.length > 1) {
+      // Paste / SMS autofill: digits boxes mein baant do.
+      int last = index;
+      for (int i = 0; i < digits.length && index + i < _otpLength; i++) {
+        _controllers[index + i].text = digits[i];
+        last = index + i;
+      }
+      setState(() {});
+      if (last + 1 < _otpLength) {
+        _focusBox(last + 1);
+      } else {
+        _focusBox(last);
+      }
+    } else if (digits.length == 1) {
+      if (_controllers[index].text != digits) {
+        _controllers[index].text = digits;
+      }
+      setState(() {});
+      if (index + 1 < _otpLength) _focusBox(index + 1);
+    } else {
+      setState(() {});
+    }
+    _maybeAutoVerify();
+  }
+
+  void _maybeAutoVerify() {
+    if (!_loading && _code.length == _otpLength) {
+      _verify();
+    }
+  }
+
   Future<void> _verify() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-    setState(() => _loading = true);
+    if (_loading) return;
+    final String code = _code;
+    if (code.length != _otpLength) {
+      setState(() => _error = '6-digit OTP daalo');
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    OtpVerifyResult result =
+        const OtpVerifyResult(OtpVerifyStatus.demoAccepted);
     try {
-      await widget.state.api.verifyOtp(widget.phone, _otp.text.trim());
+      result = await widget.state.api.verifyOtp(widget.phone, code);
     } catch (_) {
-      // Demo fallback: 6-digit OTP accept ho jayega.
+      // Demo fallback: backend band hai to 6-digit OTP accept hoga.
+      // Backend ka reject result mein aata hai, exception mein nahi.
     }
     if (!mounted) return;
     setState(() => _loading = false);
-    widget.state.updateProfile(phoneNumber: widget.phone);
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => SignupScreen(state: widget.state, phone: widget.phone),
-      ),
-    );
+    if (result.isSuccess) {
+      widget.state.updateProfile(phoneNumber: widget.phone);
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              SignupScreen(state: widget.state, phone: widget.phone),
+        ),
+      );
+      return;
+    }
+    if (result.isInvalidOtp) {
+      // Galat OTP: aage bilkul nahi, boxes saaf karke dobara mauka.
+      for (final TextEditingController c in _controllers) {
+        c.clear();
+      }
+      setState(() => _error = 'Galat OTP hai — sahi OTP daalo ya dobara bhejo');
+      _focusBox(0);
+    } else {
+      setState(() => _error =
+          result.message ?? 'OTP verify nahi ho paya — dobara try karo');
+    }
   }
 
   Future<void> _resend() async {
+    if (_secondsLeft > 0 || _resending) return;
+    setState(() => _resending = true);
+    OtpRequestResult result =
+        const OtpRequestResult(OtpRequestStatus.demoFallback);
     try {
-      await widget.state.api.requestOtp(widget.phone);
-    } catch (_) {}
+      result = await widget.state.api.requestOtp(widget.phone);
+    } catch (_) {
+      // Demo mode mein bhi resend timer phir se chalega.
+    }
     if (!mounted) return;
+    setState(() => _resending = false);
+    if (!result.canContinue) {
+      setState(() => _error =
+          result.message ?? 'OTP dobara nahi bheja ja saka — phir try karo');
+      return;
+    }
+    setState(() => _error = null);
+    _startTimer();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('OTP dobara bhej diya gaya')),
     );
@@ -455,33 +829,67 @@ class _OtpScreenState extends State<OtpScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                Form(
-                  key: _formKey,
-                  child: TextFormField(
-                    controller: _otp,
-                    keyboardType: TextInputType.number,
-                    maxLength: 6,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 8,
-                    ),
-                    inputFormatters: <TextInputFormatter>[
-                      FilteringTextInputFormatter.digitsOnly,
+                Row(
+                  children: <Widget>[
+                    for (int i = 0; i < _otpLength; i++) ...<Widget>[
+                      if (i > 0) const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          key: ValueKey<String>('otp-box-$i'),
+                          controller: _controllers[i],
+                          focusNode: _focusNodes[i],
+                          autofocus: i == 0,
+                          enabled: !_loading,
+                          keyboardType: TextInputType.number,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textDark,
+                          ),
+                          inputFormatters: <TextInputFormatter>[
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                          decoration: InputDecoration(
+                            counterText: '',
+                            contentPadding:
+                                const EdgeInsets.symmetric(vertical: 14),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(
+                                color: _error != null
+                                    ? Colors.red
+                                    : AppColors.border,
+                              ),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(
+                                color: _error != null
+                                    ? Colors.red
+                                    : AppColors.orange,
+                                width: 1.6,
+                              ),
+                            ),
+                          ),
+                          onChanged: (String v) => _onChanged(i, v),
+                        ),
+                      ),
                     ],
-                    decoration: const InputDecoration(
-                      hintText: '------',
-                      counterText: '',
-                    ),
-                    validator: (String? v) {
-                      if (v == null || v.trim().length != 6) {
-                        return '6-digit OTP daalo';
-                      }
-                      return null;
-                    },
-                  ),
+                  ],
                 ),
+                if (_error != null) ...<Widget>[
+                  const SizedBox(height: 12),
+                  Text(
+                    _error!,
+                    key: const ValueKey<String>('otp-error'),
+                    style: const TextStyle(
+                      color: Colors.red,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 20),
                 PrimaryButton(
                   label: 'Verify OTP',
@@ -491,12 +899,19 @@ class _OtpScreenState extends State<OtpScreen> {
                 const SizedBox(height: 8),
                 Center(
                   child: TextButton(
-                    onPressed: _resend,
-                    child: const Text('OTP dobara bhejo'),
+                    key: const ValueKey<String>('otp-resend-button'),
+                    onPressed: (_secondsLeft > 0 || _resending || _loading)
+                        ? null
+                        : _resend,
+                    child: Text(
+                      _secondsLeft > 0
+                          ? 'OTP dobara bhejo (${_secondsLeft}s)'
+                          : 'OTP dobara bhejo',
+                    ),
                   ),
                 ),
                 const Text(
-                  'Demo OTP: 123456 (koi bhi 6 digit chalega)',
+                  'Demo mode: OTP 123456',
                   style: TextStyle(color: AppColors.textGrey, fontSize: 12),
                 ),
               ],
